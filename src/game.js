@@ -243,14 +243,16 @@
 ];
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
-  const roundSeconds = 10, hintSeconds = 5;
+  let roundSeconds, hintSeconds;
   const roles = [
-    {name:"대학생", route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
-    {name:"직장인", route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
+    {name:"대학생", difficulty:"보통", seconds:10, hint:5, route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
+    {name:"직장인", difficulty:"어려움", seconds:8, hint:3, route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
   ];
   let role = roles[1];
   function chooseRole(index) {
     role = roles[index];
+    roundSeconds = role.seconds;
+    hintSeconds = role.hint;
     document.querySelector(".top-note").lastChild.textContent = " " + role.route + " 생존 훈련";
     document.title = role.route + " · 앉을래 말래, 애매하긴 해";
   }
@@ -350,7 +352,7 @@
       }
     }
     assignSpecials();
-    // Spread the hints across the search window. Keep the last five seconds for the call.
+    // Spread the hints across the search window. Reserve the final interval for the role-specific call hint.
     const level=levels[state.day];
     const targets=state.passengers.filter(p=>p!==caller && p.destination===targetStation);
     const decoys=state.passengers.filter(p=>p!==caller && p.destination!==targetStation);
@@ -456,6 +458,11 @@
     commotion=null;
     fillCar();
     transfer={old,reason,elapsed:0};
+  }
+  function cuePose(u,real,side){
+    const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
+    const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
+    return {lift,turn:real?turn:turn*.25,lean:real?turn:0};
   }
   function cueDuration(){return levels[state.day].seconds;}
   function cueAge(p){
@@ -579,7 +586,7 @@
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
     const eventLabel=
-      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  하차 동작 "+levels[state.day].hints+"회";
+      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  진짜 신호 "+levels[state.day].hints+"회";
     if(villainPending()){
       const hint="곧 자리 경쟁 시작! 신호가 나오면 Space 연타!";
       pill(281,179,718,26,villain.label+" 등장  ·  "+hint,"#ffdc91","#152838",16);
@@ -875,27 +882,39 @@
     ctx.restore();
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
-  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0) {
+  const heroSkin="#ffdabf", varsityGreen="#08704d", varsitySleeve="#fff4dc";
+  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0,ending=null,hero=!!ending) {
     ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-    const ink="#192336", white="#fff6dd", skin=["#ffd0a7","#f3af83","#c98260"][k%3];
+    const ink="#192336", white="#fff6dd", skin=hero?heroSkin:["#ffd0a7","#f3af83","#c98260"][k%3];
     const hair=["#302634","#753f36","#402c2d","#aa5137"][k%4];
-    const coat=passengerTypes[k].color;
+    const varsity=hero && k===1;
+    const coat=varsity?varsityGreen:passengerTypes[k].color;
+    const sleeve=varsity?varsitySleeve:coat;
     function box(x,y,w,h,c,r=2){ctx.fillStyle=c;roundRect(ctx,x,y,w,h,r);ctx.fill();}
     function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
     function line(x,y,u,v,c,w=2){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();}
     for(const a of [-1,1]){
       const step=a*stride;
       box(22+a*10+step,57,12,17+step,"#38475e",5);
-      box(21+a*10+step,69+step,14,6,white,3);
+      if(!ending || ending.win)box(21+a*10+step,69+step,14,6,white,3);
     }
     if([1,3,7,11].includes(k))box(10,9,36,43,hair,14);
     box(7,34,42,31,coat,12);
-    box(14,38,28,25,"#ffffff24",8);
+    if(varsity){
+      for(const side of [-1,1]){
+        const x=28+side*16;
+        box(x-5,39,10,ending?.win?17:20,sleeve,5);
+        line(28+side*7,37,28,42,sleeve,1.5);
+      }
+      line(28,42,28,62,"#064932",1);
+      for(let v=44;v<60;v+=5)dot(28,v,.85,sleeve);
+      box(17,62,22,1,sleeve,0);
+    }else box(14,38,28,25,"#ffffff24",8);
     if(k===0){line(22,37,28,48,white,5);line(34,37,28,48,white,5);line(28,42,28,54,"#ff6156",4);}
     if(k===4)for(let i=16;i<44;i+=6)box(i,40,2,20,"#375996");
     if(k===9) {box(13,42,11,4,white);box(17,39,3,10,white);}
     ctx.save();ctx.translate(look*5+(action===0?4:0),action===3?4:0);
-    if(action===3){ctx.translate(28,24);ctx.rotate(.23+.08*Math.sin(state.timeLeft*3+x));ctx.translate(-28,-24);}
+    if(action===3){ctx.translate(28,24);ctx.rotate(.23+.08*(ending?ending.wave:Math.sin(state.timeLeft*3+x)));ctx.translate(-28,-24);}
     dot(28,21,17,hair);dot(13,26,4,skin);dot(43,26,4,skin);box(13,12,30,27,skin,12);
     box(12,6,32,12,hair,6);line(15,19,24,12,hair,6);
     if([2,4,7,8,10].includes(k)){
@@ -905,13 +924,49 @@
     }
     for(let a of [-1,1]){
       const u=28+a*7;
-      if([1,6,0].includes(k)){dot(u,25,6,ink);dot(u,25,4.6,skin);box(26,24,4,2,ink);}
-      if(action===3)line(u-2,26,u+2,26,ink);
-      else dot(u+(action===0?2:0),action===2?27:25,1.8,ink);
-      box(u-3,30,6,2,"#e98069");
+      if(hero){
+        const brown="#49312f";
+        if(ending){
+          if(ending.win){
+            ctx.beginPath();ctx.moveTo(u-3,26);ctx.quadraticCurveTo(u,29,u+3,26);
+            ctx.strokeStyle=brown;ctx.lineWidth=1.65;ctx.lineCap="round";ctx.stroke();
+          }else{
+            for(const dy of [-3,3])line(u+3*a,25+dy,u-3*a,25,brown,1.9);
+            line(u-2*a,19,u+2*a,20,brown,1.2);
+          }
+        }else{
+          dot(u,25,2.3,brown);dot(u-.7,24.3,.75,"#fff");
+        }
+        box(u-3+a*2,29,6,2.5,"#ffa69c");
+      }else{
+        if([1,6,0].includes(k)){dot(u,25,6,ink);dot(u,25,4.6,skin);box(26,24,4,2,ink);}
+        if(action===3)line(u-2,26,u+2,26,ink);
+        else dot(u+(action===0?2:0),action===2?27:25,1.8,ink);
+        box(u-3,30,6,2,"#e98069");
+      }
       if(k===5||k===10)box(24+a*16,18,8,14,"#ffbc51",4);
     }
-    line(27,33,29,33,ink,1.4);ctx.restore();
+    if(ending && !ending.win)box(25,32,6,3,ink);
+    else if(hero){
+      ctx.beginPath();ctx.moveTo(26,32);ctx.quadraticCurveTo(28,34,30,32);
+      ctx.strokeStyle="#874940";ctx.lineWidth=1.2;ctx.stroke();
+    }else line(27,33,29,33,ink,1.4);
+    ctx.restore();
+    if(ending?.win){
+      const lap=58+.55*ending.wave;
+      for(const side of [-1,1]){
+        const elbow=28+side*16;
+        box(28+side*10-7,59,14,12,"#38475e",6);
+        line(elbow,47,elbow,lap-2,sleeve,10);
+        line(elbow,lap-2,28+side*5,lap,sleeve,9);
+        if(varsity)box(26+side*7,lap-5,4,9,coat,1);
+      }
+      box(22,lap-2,13,6,"#ebaf91",3);
+      box(22,lap-3,13,6,skin,3);
+      box(23,lap-5,10,5,"#ffead6",2.5);
+      ctx.restore();
+      return;
+    }
     ctx.save();ctx.translate(0,(action===1?-5:0)-lift*8);
     switch(k){
       case 0:box(22,46,13,9,ink);box(11,50,34,17,"#995333");box(11,50,34,8,"#c98149");box(26,56,5,5,"#ffd566");break;
@@ -933,7 +988,7 @@
       box(5,41,9,13,"#9edfff");
     }
     const hands=(action===1?52:58)-lift*8;
-    dot(10,hands,4,skin);dot(46,hands,4,skin);
+    dot(10,hands,4,skin);if(!ending || ending.win)dot(46,hands,4,skin);
     ctx.restore();
   }
   function thought(b,p,focused) {
@@ -1016,14 +1071,11 @@
     const age=cueAge(p);
     if(age>=0 && age<cueDuration()){
       const u=age/cueDuration(), real=p.destination===currentStation.name;
-      const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
-      const side=b.col<3?-1:1;
-      const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
-      const lean=real?turn:0;
+      const {lift,turn,lean}=cuePose(u,real,b.col<3?-1:1);
       ctx.save();
       ctx.translate(b.x+28+5*lean,b.y+74-6*Math.abs(lean));
       ctx.rotate(.08*lean);
-      portrait(p.type.k,-28,-74,1,-1,0,lift,real?turn:turn*.25);
+      portrait(p.type.k,-28,-74,1,-1,0,lift,turn);
       ctx.restore();
     }else portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
@@ -1086,11 +1138,14 @@
     ctx.scale(1+.46*sit,1+.46*sit);
     ctx.translate(-px,-py);
     ctx.fillStyle = "rgba(7,13,19,.4)"; ctx.beginPath(); ctx.ellipse(px, py + 15, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f4b377"; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = rival?"#fa785f":role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
+    ctx.fillStyle = rival?"#f4b377":heroSkin; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = rival?"#fa785f":role.avatar?varsityGreen:role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
     ctx.fillStyle = "#243845"; roundRect(ctx, px - 9, py + 19, 7, 9, 3); ctx.fill(); roundRect(ctx, px + 2, py + 19, 7, 9, 3); ctx.fill();
-    ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
-    ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
+    ctx.strokeStyle = rival?"#f4c08c":heroSkin; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
+    if(role.avatar && !rival){
+      for(const side of [-1,1])panel(px+side*8-2,py+5,5,13,3,varsitySleeve);
+    }
+    ctx.fillStyle=role.avatar?"#244439":"#945633";
     roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
     if(sit>.8){
       for(const side of [-1,1]){
@@ -1171,7 +1226,7 @@
       text((seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
       text("“"+caller.line+"”",846,700,19,"#fff3d8",700);
     } else {
-      text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 5초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
+      text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 "+hintSeconds+"초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
     }
     if(p.taken){text("이미 자리를 잡은 승객",466,680,20,"#ffa28c",700);return;}
     portrait(p.type.k,462,640,.96,p.action);
@@ -1188,9 +1243,9 @@
     {station:"신촌", title:"통화 속에서 목적지를 찾아봐",
      hint:"노란 통화 표시를 확인해. 짐을 챙겨도 계속 타는 승객이 있어.",
      cards:[[1,2],[3,1],[0,0]], answer:0,
-     why:"대학생은 신촌에서 만나기로 했어. 실전에서는 5초가 남으면 하단에 통화 내용이 떠."},
+     get why(){return "대학생은 신촌에서 만나기로 했어. 실전에서는 "+hintSeconds+"초가 남으면 하단에 통화 내용이 떠."}},
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
-     hint:"실전 탐색 시간은 10초야. 졸다가 문 쪽을 보는 승객을 찾아봐.",
+     get hint(){return "실전 탐색 시간은 "+roundSeconds+"초야. 졸다가 문 쪽을 보는 승객을 찾아봐."},
      cards:[[5,3],[8,0],[0,3]], answer:2,
      why:"회사원이 졸다 깨서 문을 봤어. 실전에서는 다시 잠드는 승객도 있으니 다른 단서도 살펴봐."}
   ];
@@ -1275,14 +1330,103 @@
     return i>=0&&i<3&&y>=617&&y<=675&&x-70-i*175<=164?i:-1;
   }
   function openBook(index=0){entry=index;state.screen="book";}
-  const guide=[
-    ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
-    ["02","짧은 동작 관찰하기","짐을 들고 문 쪽으로 몸을 기울이는지 살펴봐.","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
-    ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","자리 경쟁과 빌런","주 1회 일반 경쟁 외에 빌런이 등장할 때마다 자동 경쟁!","시작 신호가 나오면 3초 동안 Space를 연타해."],
-    ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
-    ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
-  ];
+  function panel(x,y,w,h,r,color){
+    ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();
+  }
+  let guidePage=0;
+  const stops=["첫 탑승","하차 신호","자리 경쟁"];
+  function guideClick(x,y){
+    if(y>=39 && y<=107){
+      const i=Math.floor((x-342)/204);
+      if(i>=0 && i<stops.length)guidePage=i;
+    }
+    if(y<635||y>699)return;
+    if(x>=70&&x<=265){if(guidePage)guidePage--;else openBook();}
+    if(x>=284&&x<=484)practice();
+    if(x>=887&&x<=1210){
+      if(guidePage<2)guidePage++;
+      else startGame();
+    }
+  }
+  function manual(){
+    const ink="#142d3e",green="#087459",mint="#aaf1cf",paper="#fffbeb",gold="#ffce78";
+    const t=reduceTrainMotion.matches?1.0:performance.now()/1000;
+    panel(367,70,408,6,3,"#628a8c");
+    stops.forEach((s,i)=>{
+      const x=349+i*204,active=i===guidePage;
+      panel(x-4,45,161,56,25,active?mint:"#28424f");
+      pill(x+8,56,34,34,"0"+(i+1),active?green:ink,active?"#fff":mint,15);
+      text(s,x+53,74,19,active?ink:"#eef6ef",800);
+    });
+    panel(70,132,1140,466,30,paper);
+    panel(70,132,423,466,30,"#20475a");
+    panel(455,132,38,466,0,"#20475a");
+    for(let i=0;i<23;i++)panel(491,145+i*20,4,10,2,"#afc6b9");
+    for(const y of [132,598])panel(479,y-14,28,28,14,"#1b252a");
+    const center=(s,y,size,c="#fff")=>text(s,282,y,size,c,800,"center");
+    const title=s=>text(s,560,210,35,ink,900);
+    function row(y,key,desc){
+      pill(558,y-22,150,44,key,"#d8efe3",green,18);
+      text(desc,732,y,20,ink,700);
+    }
+    function tip(s){
+      panel(558,483,586,1,0,"#cddace");
+      text(s,559,534,19,green,750);
+    }
+    if(guidePage===0){
+      pill(131,173,302,56,"②   종합운동장","#fffced",green,25);
+      panel(104,349,356,83,16,"#537bb2");
+      panel(104,420,356,24,10,"#81a8d2");
+      const pulse=.5-.5*Math.cos(t*3);
+      panel(224,269,116,182,18,mint);
+      panel(229,274,106,172,14,"#36615f");
+      [5,4,11].forEach((k,i)=>portrait(k,120+i*109,305-(i===1?pulse*9:0),1.87));
+      center("야구 방망이가 보이나요?",499,22,gold);
+      center("역 이름과 소지품을 연결해 보세요.",541,17);
+      title("이번 역, 누가 내릴까요?");
+      text("내릴 승객을 맞혀 월요일부터 금요일까지 매일 앉으세요.",559,261,22,ink,650);
+      row(342,"방향키 · WASD","승객 고르기  ·  마우스 클릭도 가능");
+      row(418,"Space 한 번","자리 잡기  ·  경쟁 신호가 뜨면 연타!");
+      tip("하루에 기회는 3번! 처음이라면 대학생 모드로 시작해 보세요.");
+    }else if(guidePage===1){
+      center("두 승객의 어깨를 보세요",194,23);
+      const u=(t%2.6)/1.8;
+      for(const [i,real] of [true,false].entries()){
+        const x=192+179*i;
+        panel(x-76,316,152,133,15,"#537bb2");
+        const {lift,turn,lean}=cuePose(u,real,1);
+        ctx.save();ctx.translate(x+12*lean,448-15*Math.abs(lean));ctx.rotate(.08*lean);
+        portrait(0,-70,-185,2.5,-1,0,lift,turn);ctx.restore();
+        pill(x-70,475,140,40,real?"하차 신호":"트릭",real?mint:gold,ink,20);
+        text(real?"몸도 기울여요":"짐만 들어요",x,546,17,"#fff",700,"center");
+      }
+      title("엉덩이를 들면 다 내릴까요?");
+      text("짐을 들고 문 쪽으로 몸까지 기울이면 하차 신호!",559,264,21,ink,700);
+      text("주 후반엔 동작이 짧아지고 트릭이 늘어납니다.",559,305,20,ink,550);
+      roles.forEach((r,i)=>row(367+i*67,r.name+" · "+r.difficulty,"탐색 "+r.seconds+"초   /   남은 "+r.hint+"초에 통화 힌트"));
+      tip("하차 동작 중이나 끝난 뒤 0.75초 안에 맞히면 100점 추가!");
+    }else{
+      center("빈자리 쟁탈전",193,25,gold);
+      portrait(role.avatar,116,241,2.1,-1,0,0,0,null,true);
+      portrait(2,332,241,2.1);
+      center("VS",314,29);
+      const share=reduceTrainMotion.matches?61:Math.round(48+16*(1-Math.cos(t*3))/2);
+      panel(124,431,316,23,11,"#ff957a");panel(124,431,316*share/100,23,11,mint);
+      panel(280,423,4,39,2,"#fff");
+      center("나  "+share+"%     ·     상대  "+(100-share)+"%",494,21);
+      center("3초 뒤 내 비율이 50%를 넘으면 승리!",544,19,mint);
+      title("신호가 뜨면 Space 연타!");
+      text("일반 경쟁은 주 1회, 빌런과는 등장할 때마다 겨뤄요.",559,263,20,ink,650);
+      row(327,"기회 −1","오답 · 시간 초과 · 경쟁 패배");
+      row(390,"다음 칸","기회가 2회 이상이면 1회를 써서 이동");
+      row(453,"착석 점수","남은 기회당 100점  ·  빌런 승리는 100점");
+      tip("기회를 다 쓰면 게임 종료! 다음 날엔 다시 3회로 시작해요.");
+    }
+    pill(70,635,195,64,guidePage?"←  이전 장":"승객 도감","#314957","#fff",20);
+    pill(284,635,200,64,"연습하기","#314957","#fff",20);
+    text("←  →   장 넘기기     "+(guidePage+1)+" / 3",675,668,18,"#c3d6dc",650,"center");
+    pill(887,635,323,64,guidePage<2?"다음 장   ·   "+stops[guidePage+1]+"  →":role.name+" 모드 시작  →",mint,ink,21);
+  }
   function drawInfo(){
     drawBg();
     const book=state.screen==="book", mint="#baf1cf", sub="#bbced9";
@@ -1305,21 +1449,7 @@
       }
       drawRoster(entry);
       text(special?"같은 칸에서 재도전해도 빌런은 남아 있어요.":"목적지 후보와 행동, 통화 내용을 함께 살펴보세요.",70,691,17,sub,600);
-    }else{
-      guide.forEach(([n,title,a,b],i)=>{
-        const x=70+i%2*580,y=127+Math.floor(i/2)*158;
-        ctx.fillStyle="#203646";roundRect(ctx,x,y,558,140,18);ctx.fill();
-        pill(x+23,y+20,48,30,n,"#385764",mint,16);
-        text(title,x+85,y+36,22,"#fff",800);
-        text(a,x+26,y+79,18,sub,550);
-        text(b,x+26,y+108,18,sub,550);
-      });
-      ctx.fillStyle="#423634";roundRect(ctx,650,613,558,90,18);ctx.fill();
-      text("트릭 주의!  엉덩이를 살짝 들어도 안 내릴 수 있어.",676,640,20,"#ffdf84",800);
-      text("주 후반엔 가짜 동작이 더 많아. 소지품과 통화도 확인해 봐.",676,674,18,"#fff0dc",600);
-      pill(70,628,272,60,"승객 도감  →","#354f60",mint,20);
-      pill(358,628,272,60,"연습하기  →",mint,"#142630",20);
-    }
+    }else manual();
   }
   function drawRoster(active=-1){
     passengerTypes.forEach((t,i)=>{
@@ -1356,27 +1486,120 @@
     });
     ctx.restore();
   }
-  function drawTitle() {
-    drawBg();
+  const reduceTrainMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  function drawPlatform(){
+    const ink="#102338",mint="#74e5ba",light="#fff2c4";
+    const sky=ctx.createLinearGradient(0,0,0,760);
+    sky.addColorStop(0,"#29406a");sky.addColorStop(.59,"#ffac82");sky.addColorStop(1,ink);
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    const line=(x,y,u,v,w,c)=>{
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke();
+    };
+    panel(655,184,100,100,50,"#ffdd98");
+    for(let i=0;i<18;i++){
+      const x=530+i*45,y=250+i*63%143;
+      panel(x,y,44,480-y,2,"#445477");
+      for(let j=0;j<5;j++)panel(x+8,y+10+j*21,22,7,1,j%3?"#607394":"#ffd596");
+    }
+    panel(0,460,W,300,0,ink);
+    for(let i=0;i<11;i++)panel(650,460+i*i*3,630,4+i,1,"#294159");
+    for(const d of [-1,1])line(960+d*45,460,960+d*256,760,12,"#92a6b3");
+    panel(0,0,W,86,0,"#15293c");
+    for(let i=0;i<8;i++)line(530+i*108,0,635+i*88,86,9,"#233c52");
+    panel(535,55,750,10,4,light);
+    for(const x of [645,1240])panel(x,80,27,434,2,"#2b4056");
+    panel(0,0,646,760,0,"#122a3b");
+    for(let i=0;i<14;i++)for(let j=0;j<12;j++)panel(i*50-25*(j%2),j*62,48,60,2,"#172f40");
+    panel(0,112,645,7,2,"#327669");
+    panel(60,89,540,50,20,"#172f40");
+    pill(70,96,163,36,"②  SUBWAY WAR",mint,ink,16);
+    panel(615,0,18,760,2,"#203d50");
+    panel(632,0,6,760,1,"#476076");
+    // Fixed platform foreground, moving carriages behind it.
     ctx.save();
-    ctx.fillStyle = "rgba(210,233,218,.035)"; ctx.fillRect(0, 0, W, H);
-    drawRoster();
+    ctx.beginPath();ctx.rect(639,0,641,H);ctx.clip();
+    panel(639,555,641,135,0,ink);
+    panel(639,666,641,7,0,"#65768a");
+    const distance=reduceTrainMotion.matches?0:performance.now()*.136;
+    const pitch=744, first=Math.floor(distance/pitch);
+    const metal=ctx.createLinearGradient(0,224,0,618);
+    metal.addColorStop(0,"#91aabe");metal.addColorStop(.09,"#fff7e4");
+    metal.addColorStop(.62,"#e2edf0");metal.addColorStop(1,"#95b2c2");
+    function windowPane(x,w,riders){
+      panel(x,317,w,173,16,ink);
+      ctx.save();roundRect(ctx,x+6,323,w-12,161,11);ctx.clip();
+      panel(x,323,w,161,0,"#476682");
+      panel(x,330,w,7,1,light);
+      for(let j=32;j<w;j+=80){
+        line(x+j,338,x+j,355,4,mint);
+        line(x+j,355,x+j-10,371,4,mint);
+        line(x+j,355,x+j+10,371,4,mint);
+        line(x+j-10,371,x+j+10,371,4,mint);
+      }
+      riders.forEach((id,j)=>portrait(id%passengerTypes.length,x+8+j*94,377+(j%2)*9,1.5));
+      for(let j=0;j<w;j+=160)line(x+j+105,319,x+j+5,490,25,"#ffffff1c");
+      ctx.restore();
+    }
+    for(let n=first;n<=first+1;n++){
+      ctx.save();ctx.translate(639+n*pitch-distance,0);
+      panel(-35,289,60,294,5,"#26384c");
+      for(let i=-23;i<0;i+=8)panel(i,299,4,270,2,"#435566");
+      panel(67,215,241,42,15,"#8198aa");
+      for(let i=86;i<280;i+=13)panel(i,220,6,13,2,"#425668");
+      panel(35,609,655,32,8,"#35485b");
+      for(const x of [72,168,550,646]){
+        panel(x-29,608,58,58,29,"#48586d");
+        panel(x-20,617,40,40,20,ink);
+        panel(x-8,629,16,16,8,"#718697");
+      }
+      panel(0,230,720,392,24,ink);
+      panel(5,235,710,380,19,metal);
+      panel(5,259,710,6,0,"#768ea0");
+      panel(5,510,710,48,0,"#0a907c");
+      panel(5,510,710,6,0,mint);
+      panel(5,600,710,6,0,"#718ea2");
+      const k=n*6;
+      windowPane(29,300,[k+1,k,k+4]);
+      windowPane(582,106,[k+2]);
+      panel(347,275,218,340,12,ink);
+      for(const x of [352,459]){
+        panel(x,281,101,326,7,metal);
+        panel(x,510,101,48,0,"#0a907c");
+        panel(x,510,101,6,0,mint);
+        windowPane(x+6,89,[k+(x===352?3:5)]);
+      }
+      pill(70,272,216,35,"●   "+(role.avatar?"신촌":"강남")+" 방면    급행",ink,"#ffcf76",17);
+      text("②   SEOUL  METRO",48,536,16,"#fff",800);
+      text("20"+String(n%10+10),634,536,17,"#fff",750,"center");
+      ctx.restore();
+    }
     ctx.restore();
-    pill(69, 100, 145, 28, "SUBWAY WAR", "rgba(185,239,207,.12)", "#c0efd0", 12);
+    panel(639,690,641,70,0,"#526579");
+    panel(639,690,641,8,0,"#cfdbdd");
+    panel(639,711,641,31,1,"#ffc75d");
+    for(let i=0;i<39;i++)panel(648+i*17,718,8,17,4,"#dc9841");
+    panel(763,85,396,61,9,ink);
+    text("월",798,116,18,mint,800,"center");
+    line(826,116,1090,116,5,mint);
+    for(let i=0;i<5;i++)panel(818+i*66,108,16,16,8,"#fff");
+    text("금",1121,116,18,mint,800,"center");
+  }
+  function drawTitle() {
+    ctx.save();drawPlatform();ctx.restore();
     drawCaption("앉을래 말래",190);
     drawCaption("애매하긴 해★",264);
     text(role.line, 71, 329, 17, "#c5d1ce", 500);
-    text("누가 다음 역에서 내릴지 맞혀보세요.", 71, 357, 17, "#c5d1ce", 500);
+    text("전광판 중앙의 역에서 내릴 승객을 맞혀 보세요.", 71, 357, 17, "#c5d1ce", 500);
     text("오늘의 주인공",70,395,14,"#d2e0df",700);
     text("← → 선택    ·    SPACE 시작",584,395,13,"#adc1c7",600,"right");
     roles.forEach((r,i)=>{
       const x=70+i*264, active=r===role;
       ctx.fillStyle=active?r.color:"#253946";
       roundRect(ctx,x,415,250,98,15);ctx.fill();
-      portrait(r.avatar,x+14,424,1);
+      portrait(r.avatar,x+14,424,1,-1,0,0,0,null,true);
       text(r.name,x+86,448,21,active?"#142630":"#e7f0ee",800);
-      text(r.route,x+86,480,16,active?"#305466":r.color,650);
-      if(active) pill(x+188,430,48,24,"선택","#203949",r.color,12);
+      text(r.route+" · "+r.seconds+"초",x+86,480,16,active?"#305466":r.color,650);
+      pill(x+171,433,69,29,r.difficulty,i?"#ffcc80":"#d6eeff","#142630",15);
     });
     ctx.fillStyle=role.color;roundRect(ctx,70,540,514,56,13);ctx.fill();
     text(role.verb+" 시작하기   →",327,568,19,"#142630",800,"center");
@@ -1384,58 +1607,91 @@
     menuItems.forEach((name,i)=>pill(70+i*175,617,164,58,name,"#324d5e","#ddfff0",18));
   }
   let endingStart=0;
-  const endings=["success","fail"].map(name=>{
-    const art=new Image();
-    art.src="assets/commute-"+name+".png";
-    return art;
-  });
-  // Paths are in the original 1448 × 1086 illustration coordinates.
-  const sleepingHead=new Path2D("M642 580 Q592 572 553 553 Q520 540 498 515 L486 521 Q463 496 465 455 L452 471 Q439 428 480 380 Q450 373 456 337 Q476 352 489 341 Q528 272 613 251 L580 256 Q607 211 660 211 Q691 210 712 236 Q748 205 807 267 Q835 267 848 249 Q856 282 841 299 Q875 326 858 371 L849 360 Q854 390 839 410 C899 504 837 551 791 561 L728 563 L700 570 L656 573Z");
-  function endingMotion(art,win,t){
-    const wave=Math.sin(t*1.7), sway=Math.sin(t*2.8)+.22*Math.sin(t*6.1);
+  function endingMotion(win,t){
+    const ink="#102338",mint="#74e5ba", student=role.avatar;
+    const wave=Math.sin(t*1.65), sway=Math.sin(t*3)+.21*Math.sin(t*7);
+    const x=400+(win?3*wave:16*sway), y=win?203+3*wave:155+5*Math.sin(t*6);
+    function stroke(points,c,w){
+      ctx.beginPath();ctx.lineJoin=ctx.lineCap="round";
+      for(const [a,b] of points)ctx.lineTo(a,b);
+      ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();
+    }
     ctx.save();
-    ctx.translate(394,385);
-    const scale=(win ? .63:.553)*(.89+.11*ease(t/1.4));
-    ctx.scale(scale,scale);
-    ctx.rotate((win ? .003:.014)*sway);
-    ctx.translate(-728,-545+(win?2:5)*sway);
-    ctx.drawImage(art,0,0);
-    if(win){
-      // Restore wall and glass only inside the moving head silhouette.
-      ctx.save();ctx.clip(sleepingHead);
-      ctx.drawImage(art,374,315,76,267,440,205,220,380);
-      ctx.drawImage(art,884,200,118,360,660,203,223,365);
-      ctx.fillStyle="#181427";ctx.fillRect(604,525,105,74);
-      ctx.fillStyle="#ffba8c";ctx.fillRect(703,519,89,53);
-      ctx.restore();
-      ctx.save();
-      ctx.translate(731,560+3*wave);
-      ctx.rotate(.045*wave+.035*Math.sin(t*.84));
-      ctx.translate(-731,-560);
-      ctx.clip(sleepingHead);ctx.drawImage(art,0,0);ctx.restore();
-      for(let i=0;i<3;i++){
-        const phase=(t*.42+i/3)%1;
-        ctx.globalAlpha=Math.sin(phase*Math.PI);
-        text("Z",916+85*phase,413-200*phase,30+26*phase,"#fff2cd",900,"center");
-      }
-    }else{
-      // Small beads roll down the cheek and disappear at the jaw.
-      for(const [x,y,offset] of [[668,437,0],[854,433,.5]]){
-        const k=(t*.67+offset)%1;
-        ctx.save();ctx.translate(x+5*k,y+43*k*k);
-        ctx.globalAlpha=Math.sin(k*Math.PI);
-        ctx.beginPath();ctx.moveTo(0,-13);ctx.bezierCurveTo(-23,18,23,18,0,-13);
-        ctx.fillStyle="#e6faff";ctx.fill();ctx.strokeStyle="#16182d";ctx.lineWidth=4;ctx.stroke();ctx.restore();
-      }
-      for(const side of [-1,1]){
-        ctx.globalAlpha=.5+.5*Math.sin(t*6);
-        for(const d of [0,22]){
-          ctx.beginPath();ctx.moveTo(719+side*(190+d),315);
-          ctx.lineTo(719+side*(214+d),267);
-          ctx.strokeStyle="#ffdfa1";ctx.lineWidth=9;ctx.lineCap="round";ctx.stroke();
-        }
+    ctx.translate(400,380);
+    const zoom=.92+.08*ease(t/1.2);
+    ctx.scale(zoom,zoom);ctx.translate(-400,-380);
+    // A close-up through the same carriage window as the title.
+    panel(48,56,704,648,46,ink);
+    roundRect(ctx,55,63,690,634,40);ctx.clip();
+    panel(55,63,690,634,0,"#dbe8e9");
+    panel(55,77,690,8,0,"#abc1ca");
+    pill(274,97,252,39,"●   "+(student?"신촌":"강남")+" 방면    급행",ink,"#ffcf76",19);
+    panel(83,151,634,465,35,ink);
+    ctx.save();roundRect(ctx,94,162,612,443,25);ctx.clip();
+    const sky=ctx.createLinearGradient(0,160,0,476);
+    sky.addColorStop(0,"#345374");sky.addColorStop(1,win?"#ffd295":"#ed9077");
+    ctx.fillStyle=sky;ctx.fillRect(94,162,612,443);
+    panel(186,270,82,82,41,"#ffe8a9");
+    for(let j=0;j<2;j++){
+      const speed=t*(j?152:57);
+      for(let i=0;i<10;i++){
+        const n=i+Math.floor(speed/80), left=94+i*80-speed%80;
+        const top=299+57*j+(n*47)%93;
+        panel(left,top,78,210,3,j?"#435873":"#85829a");
+        for(let k=0;k<4;k++)panel(left+12,top+13+k*21,36,7,2,"#ffe3ad99");
       }
     }
+    panel(94,443,612,162,0,"#284561");
+    for(let i=0;i<3;i++){
+      panel(96+i*204,451,200,91,15,"#4877b2");
+      panel(96+i*204,544,200,34,12,"#668ed3");
+    }
+    panel(94,171,612,11,4,"#fff1c7");
+    for(const a of [161,267,548,649]){
+      const b=a+6*sway;
+      stroke([[a,183],[b,224],[b-25,264],[b+25,264],[b,224]],mint,9);
+    }
+    if(!win){
+      for(const [k,u,v] of [[5,47,252],[7,188,230],[4,442,231],[2,572,251]])
+        portrait(k,u+8*sway,v,3.6);
+      panel(94,162,612,443,0,"#12233755");
+      const coat=student?varsitySleeve:passengerTypes[student].color;
+      stroke([[x+86,y+231],[x+144,342],[548+6*sway,277]],coat,45);
+      if(student)panel(526+6*sway,281,45,16,5,varsityGreen);
+      panel(526+6*sway,246,44,43,17,heroSkin);
+    }
+    if(!win){
+      // Standing riders extend below the window sill.
+      panel(94,476,612,130,0,"#253850");
+      for(const leg of [-1,1]){
+        panel(x+leg*52-35,467,70,146,16,"#38475e");
+      }
+    }
+    portrait(student,x-148.4,y,5.3,win?3:-1,0,0,0,{win,wave});
+    if(win){
+      for(let i=0;i<3;i++){
+        const phase=(t*.41+i/3)%1;
+        ctx.globalAlpha=Math.sin(phase*Math.PI);
+        text("Z",505+82*phase,362-147*phase,23+23*phase,"#fff8d5",900,"center");
+      }
+      ctx.globalAlpha=1;
+    }else{
+      for(const a of [-1,1]){
+        const d=(t*.8+(a+1)*.25)%1;
+        ctx.globalAlpha=Math.sin(Math.PI*d);
+        panel(x+a*76-7,y+133+44*d*d,15,23,7,"#cff6ff");
+      }
+      ctx.globalAlpha=1;
+      portrait(3,12+12*sway,369,4.8);
+      portrait(6,514+10*sway,365,4.8);
+    }
+    stroke([[231,162],[65,558]],"#ffffff12",50);
+    stroke([[760,234],[587,650]],"#ffffff12",18);
+    ctx.restore();
+    panel(55,637,690,60,0,"#0a907c");
+    panel(55,637,690,7,0,mint);
+    text("②   SEOUL  METRO",102,669,18,"#fff",850);
+    text("월       화       수       목       금",686,669,17,"#fff",750,"right");
     ctx.restore();
   }
   function drawEnding(){
@@ -1447,8 +1703,7 @@
     glow.addColorStop(0,win?"#355967":"#483b54");
     glow.addColorStop(1,"#102032");
     ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-    const art=endings[win?0:1];
-    if(art.naturalWidth)endingMotion(art,win,t);
+    endingMotion(win,reduceTrainMotion.matches?1.4:t);
     ctx.globalAlpha=ease((t-.25)/.65);
     pill(822,130,197,39,dayNames[state.day]+"  ·  "+role.route,accent,ink,17);
     text(win?"이번 주도 착석 성공!":"오늘은 서서 간다…",822,232,39,"#fff",850);
@@ -1528,16 +1783,12 @@
       if(x>=1020&&x<=1210&&y>=48&&y<=96)home();
       else if(state.screen==="book"){
         const i=cardIndex(x,y);if(i>=0)entry=i;
-      }else if(y>=628&&y<=688){
-        if(x>=70&&x<=342)openBook();
-        if(x>=358&&x<=630)practice();
-      }
+      }else guideClick(x,y);
       return;
     }
     if(state.screen==="title"){
-      const i=cardIndex(x,y),menu=menuIndex(x,y);
-      if(i>=0){openBook(i);return;}
-      if(menu===0){state.screen="guide";return;}
+      const menu=menuIndex(x,y);
+      if(menu===0){guidePage=0;state.screen="guide";return;}
       if(menu===1){openBook();return;}
       if(menu===2){practice();return;}
     }
@@ -1574,7 +1825,13 @@
     if(key==="enter" && ev.target.closest?.(".brand"))return;
     if(key===" ")ev.preventDefault();
     if (key==="escape") { home();return; }
-    if(state.screen==="guide")return;
+    if(state.screen==="guide"){
+      if(key==="arrowright"||key==="arrowleft"){
+        ev.preventDefault();
+        if(!ev.repeat)guidePage=clamp(guidePage+(key==="arrowright"?1:-1),0,stops.length-1);
+      }
+      return;
+    }
     if(state.screen==="book"){
       if(key==="arrowleft"||key==="arrowright"){
         ev.preventDefault();
