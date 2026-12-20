@@ -1374,6 +1374,7 @@
     });
     ctx.restore();
   }
+  const reduceTrainMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   function drawPlatform(){
     const ink="#102338",mint="#74e5ba",light="#fff2c4";
     const sky=ctx.createLinearGradient(0,0,0,760);
@@ -1402,41 +1403,64 @@
     pill(70,96,163,36,"②  SUBWAY WAR",mint,ink,16);
     panel(615,0,18,760,2,"#203d50");
     panel(632,0,6,760,1,"#476076");
-    // Elevated station, inbound local train
+    // Fixed platform foreground, moving carriages behind it.
     ctx.save();
-    ctx.translate(0,Math.sin(performance.now()/600)*1.6);
-    panel(783,166,350,118,36,"#435c70");
-    panel(703,184,512,458,77,ink);
-    panel(712,192,494,425,68,"#d2e5e5");
-    panel(724,204,470,312,54,"#20364b");
-    pill(828,220,262,45,"●   "+(role.avatar?"신촌":"강남")+" 방면    급행","#091d2c","#ffcf76",21);
-    for(let i=0;i<2;i++){
-      const x=743+224*i;
-      panel(x,278,208,199,23,ink);
-      panel(x+6,284,196,185,18,"#53718a");
-      ctx.save();roundRect(ctx,x+6,284,196,185,18);ctx.clip();
-      panel(x,295,208,7,1,light);
-      for(const k of [44,157]){
-        line(x+k,301,x+k,325,4,mint);
-        line(x+k,325,x+k-12,345,4,mint);
-        line(x+k,325,x+k+12,345,4,mint);
-        line(x+k-12,345,x+k+12,345,4,mint);
+    ctx.beginPath();ctx.rect(639,0,641,H);ctx.clip();
+    panel(639,555,641,135,0,ink);
+    panel(639,666,641,7,0,"#65768a");
+    const distance=reduceTrainMotion.matches?0:performance.now()*.136;
+    const pitch=744, first=Math.floor(distance/pitch);
+    const metal=ctx.createLinearGradient(0,224,0,618);
+    metal.addColorStop(0,"#91aabe");metal.addColorStop(.09,"#fff7e4");
+    metal.addColorStop(.62,"#e2edf0");metal.addColorStop(1,"#95b2c2");
+    function windowPane(x,w,riders){
+      panel(x,317,w,173,16,ink);
+      ctx.save();roundRect(ctx,x+6,323,w-12,161,11);ctx.clip();
+      panel(x,323,w,161,0,"#476682");
+      panel(x,330,w,7,1,light);
+      for(let j=32;j<w;j+=80){
+        line(x+j,338,x+j,355,4,mint);
+        line(x+j,355,x+j-10,371,4,mint);
+        line(x+j,355,x+j+10,371,4,mint);
+        line(x+j-10,371,x+j+10,371,4,mint);
       }
-      portrait(i?4:2,x+5,352,1.72);
-      portrait(i?0:1,x+91,360,1.85);
-      line(x+138,270,x+30,480,35,"#ffffff12");
+      riders.forEach((id,j)=>portrait(id%passengerTypes.length,x+8+j*94,377+(j%2)*9,1.5));
+      for(let j=0;j<w;j+=160)line(x+j+105,319,x+j+5,490,25,"#ffffff1c");
       ctx.restore();
     }
-    panel(712,503,494,41,3,"#159878");
-    panel(712,503,494,6,2,mint);
-    text("S  0 2  0 5",959,524,17,"#fff",850,"center");
-    for(const x of [750,1074]){
-      panel(x,554,94,38,17,ink);
-      ctx.save();ctx.shadowBlur=22;ctx.shadowColor="#ffcc64";
-      panel(x+7,561,80,24,12,light);ctx.restore();
+    for(let n=first;n<=first+1;n++){
+      ctx.save();ctx.translate(639+n*pitch-distance,0);
+      panel(-35,289,60,294,5,"#26384c");
+      for(let i=-23;i<0;i+=8)panel(i,299,4,270,2,"#435566");
+      panel(67,215,241,42,15,"#8198aa");
+      for(let i=86;i<280;i+=13)panel(i,220,6,13,2,"#425668");
+      panel(35,609,655,32,8,"#35485b");
+      for(const x of [72,168,550,646]){
+        panel(x-29,608,58,58,29,"#48586d");
+        panel(x-20,617,40,40,20,ink);
+        panel(x-8,629,16,16,8,"#718697");
+      }
+      panel(0,230,720,392,24,ink);
+      panel(5,235,710,380,19,metal);
+      panel(5,259,710,6,0,"#768ea0");
+      panel(5,510,710,48,0,"#0a907c");
+      panel(5,510,710,6,0,mint);
+      panel(5,600,710,6,0,"#718ea2");
+      const k=n*6;
+      windowPane(29,300,[k+1,k,k+4]);
+      windowPane(582,106,[k+2]);
+      panel(347,275,218,340,12,ink);
+      for(const x of [352,459]){
+        panel(x,281,101,326,7,metal);
+        panel(x,510,101,48,0,"#0a907c");
+        panel(x,510,101,6,0,mint);
+        windowPane(x+6,89,[k+(x===352?3:5)]);
+      }
+      pill(70,272,216,35,"●   "+(role.avatar?"신촌":"강남")+" 방면    급행",ink,"#ffcf76",17);
+      text("②   SEOUL  METRO",48,536,16,"#fff",800);
+      text("20"+String(n%10+10),634,536,17,"#fff",750,"center");
+      ctx.restore();
     }
-    panel(876,572,166,69,15,ink);
-    panel(906,587,106,36,9,"#40566c");
     ctx.restore();
     panel(639,690,641,70,0,"#526579");
     panel(639,690,641,8,0,"#cfdbdd");
