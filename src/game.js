@@ -1216,46 +1216,87 @@
       }
     }
     const shoulder=win?-169+breath*3:-222+breath*5;
+    const fabric=student?"#779ef3":"#294360";
+    function panel(color,...points){
+      ctx.fillStyle=color;ctx.beginPath();
+      for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
+      ctx.closePath();ctx.fill();
+    }
     const hand=510+sway*10;
     if(!win){
       ctx.save();ctx.translate(-365,-614);strap(510,sway*10);ctx.restore();
       const elbow=213+10*sway;
-      stroke(role.color,56,76-tilt*shoulder,shoulder+26,elbow,-310);
-      stroke(role.color,49,elbow,-310,hand-365,-435);
+      stroke(fabric,56,76-tilt*shoulder,shoulder+26,elbow,-310);
+      stroke(fabric,49,elbow,-310,hand-365,-435);
       oval(hand-365,-455,25,22,skin);
       for(let i=-1;i<2;i++)stroke("#ebaa86",3,hand-365+i*10,-467,hand-365+i*10,-455);
     }
     ctx.rotate(tilt);
-    box(-100,shoulder,200,18-shoulder,role.color,53);
+    box(-100,shoulder,200,18-shoulder,fabric,53);
+    ctx.save();
+    ctx.translate(0,shoulder);
     if(student){
-      stroke("#578bbb",18,-68,shoulder+12,-67,-32);
-      stroke("#578bbb",18,68,shoulder+12,67,-32);
-      stroke("#eaffff",8,-20,shoulder+48,-20,shoulder+91);
+      box(-102,-21,204,88,"#5277c7",40);
+      for(const side of [-1,1]){
+        stroke("#a9c8ff",25,side*83,6,side*70,48,side*9,54);
+        stroke("#fff6dc",5,side*20,54,side*23,91);
+        box(side*23-4,86,8,13,"#ffd377",3);
+      }
+      text("S",57,88,31,"#fff5cc",900,"center");
     }else{
-      stroke("#fff",25,-35,shoulder+19,0,shoulder+60);
-      stroke("#fff",25,35,shoulder+19,0,shoulder+60);
-      stroke("#41647a",19,0,shoulder+56,0,-20);
+      panel("#f4f8ff",-56,0,56,0,0,147);
+      panel("#289c97",-14,43,14,43,8,61,14,106,0,137,-14,106,-8,61);
+      for(const side of [-1,1]){
+        panel("#49678a",side*46,4,side*85,49,side*60,58,side*76,72,0,153);
+        panel("#d0e0ec",0,40,side*44,4,side*28,68);
+      }
+      box(48,99,36,6,"#a5e4d4",2);
+      oval(0,168,5,5,"#e6b97a");
     }
+    ctx.restore();
     if(win){
       box(-91,-95,182,104,student?"#467aba":"#884e38",21);
-      box(-78,-72,156,9,"#ffffff40",4);
+      box(-78,-36,156,4,"#ffffff40",2);
+      if(student){
+        oval(51,-23,10,10,"#ffce65");oval(29,-19,7,7,"#ffe7e2");
+      }else box(-13,-43,26,16,"#e5b67c",4);
       for(const side of [-1,1]){
-        stroke(role.color,44,side*83,shoulder+45,side*134,-39,side*25,-62);
+        stroke(fabric,44,side*83,shoulder+45,side*134,-39,side*25,-62);
         oval(side*17,-61,25,17,skin);
       }
     }else{
-      stroke(role.color,51,-80,shoulder+39,-113,20);
+      stroke(fabric,51,-80,shoulder+39,-113,20);
       oval(-113,48,22,29,skin);
       box(-149,56,75,47,ink,13);box(-136,68,49,28,"#718393",8);
       box(-183,82,143,131,student?"#3969a7":"#894e3b",19);
     }
     ctx.translate(win?-23:-8,shoulder-73+(win?7*sin(t*1.4):18+8*breath));
     ctx.rotate(win?-.23+.06*sin(t*1.4):.12+.05*sin(t*2.5-.5));
-    const hair=student?"#51392e":"#272c3c";
+    const hair=student?"#603b35":"#212d42";
     oval(0,-13,114,117,hair);
     for(const side of [-1,1])oval(101*side,26,20,26,skin);
     box(-102,-85,204,190,skin,78);
-    for(let i=-2;i<=2;i++)oval(i*40,-69+5*sin(i*3),36,36+10*sin(i*2),hair);
+    if(student){
+      for(let i=-2;i<=2;i++)oval(i*40,-69+6*sin(i*3),36,38+10*sin(i*2),hair);
+      stroke("#905a42",7,-59,-88,-33,-108,-11,-96);
+      ctx.beginPath();ctx.arc(0,-9,120,Math.PI,2*Math.PI);
+      ctx.lineWidth=15;ctx.strokeStyle="#fff1cf";ctx.stroke();
+      for(const side of [-1,1]){
+        box(side*111-20,-18,40,74,"#354469",18);
+        box(side*119-16,-14,32,65,"#fff0c9",15);
+        box(side*122-7,1,14,34,"#f5ae58",7);
+      }
+    }else{
+      panel(hair,-108,-72,-63,-104,63,-99,109,-45,100,1,53,-58,22,-40,-37,-17,-101,-6);
+      stroke("#3d4a61",7,-76,-49,-18,-50,23,-83);
+      stroke("#34445b",6,-12,23,0,17,12,23);
+      for(const side of [-1,1]){
+        const x=side*46;
+        box(x-35,0,70,54,"#fffcf128",19);
+        ctx.lineWidth=5;ctx.strokeStyle="#34445b";ctx.stroke();
+        stroke("#34445b",5,side*81,16,side*101,10);
+      }
+    }
     for(const side of [-1,1]){
       const x=side*45;
       oval(side*64,49,20,10,"#f69b84");
