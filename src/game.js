@@ -314,20 +314,17 @@
     if (p.destination === currentStation.name) {
       const points = Math.max(100, 300 - state.stop * 100);
       state.score += points;
-      showToast(`${points}점 · 자리를 잡았다!`);
+      toast.classList.remove("show");
       state.result = { kind: "day", points, passenger: p, station: currentStation.name };
       if (state.day === 4) {
+        showToast(`+${points}점 · 금요일 착석 성공!`);
         state.screen = "clear";
         if (state.score > state.savedBest) {
           state.savedBest = state.score;
           localStorage.setItem("sitBest", String(state.score));
         }
       } else {
-        state.day++;
-        intro=1.25;
-        state.misses = 0;
-        state.stop = 0;
-        newRound();
+        intro=duration;
       }
       return;
     }
@@ -527,15 +524,78 @@
     artCache.set(t,layer);
     return layer;
   }
+  // Time remaining, in seconds. Swap rounds only while the doors are shut.
+  const duration=2.3, closed=1.4, opening=.4;
+  const thoughts=[
+    ["벌써 월요일이라고?", "아직 화요일밖에 안 됐어?", "반만 버티자…", "내일만 버티면 된다…", "퇴근까지 몇 시간 남았지?"],
+    ["1교시 신청한 나 누구냐…", "오늘은 휴강 아니겠지…", "공강이 필요해…", "과제 제출했나…?", "수업 끝나면 바로 놀러 간다!"]
+  ];
+  function advanceDoors(seconds){
+    const next=Math.max(0,intro-seconds);
+    if(intro>closed && next<=closed){
+      state.day++;
+      state.misses=0;
+      state.stop=0;
+      newRound();
+    }
+    intro=next;
+  }
+  function ease(t){
+    t=clamp(t,0,1);
+    return t*t*(3-2*t);
+  }
   function dayCard(){
-    const t=week[state.day];
+    const shut=ease(Math.min((1.8-intro)/.4,intro/opening));
+    if(shut<=0) return;
     ctx.save();
-    ctx.globalAlpha=Math.min(1,intro/.22);
-    ctx.fillStyle="#0e182586";ctx.fillRect(0,76,W,534);
-    ctx.fillStyle="#102434";roundRect(ctx,413,311,454,142,22);ctx.fill();
-    pill(558,330,164,27,"DAY  0"+(state.day+1)+"   /   05",t.accent,"#101827",14);
-    text(dayNames[state.day]+"  ·  "+t.name,640,400,29,"#ffffff",800,"center");
+    function box(x,y,w,h,r,color){
+      ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();
+    }
+    const metal=ctx.createLinearGradient(0,0,0,H);
+    ["#8598a4","#e2e9ea","#a5bac4","#d4dfe2","#758794"].forEach((v,i)=>metal.addColorStop(i/4,v));
+    for(const side of [-1,1]){
+      ctx.save();
+      ctx.translate(640+side*640*(1-shut),0);ctx.scale(side,1);
+      box(0,0,642,H,0,metal);
+      box(0,0,10,H,0,"#172630");box(10,0,4,H,0,"#ffffff99");
+      box(60,107,518,400,42,"#566975");
+      box(64,111,510,392,38,"#192e3a");
+      const glass=ctx.createLinearGradient(0,120,0,490);
+      glass.addColorStop(0,"#355769");glass.addColorStop(1,"#162730");
+      box(73,120,492,374,30,glass);
+      for(const x of [265,344]){
+        ctx.fillStyle="#ffffff0b";ctx.beginPath();ctx.moveTo(x,120);
+        ctx.lineTo(x+49,120);ctx.lineTo(x-109,494);ctx.lineTo(x-158,494);ctx.fill();
+      }
+      box(10,547,630,32,0,currentStation.color);
+      box(10,584,630,5,0,currentStation.color);
+      box(10,721,630,39,0,"#465865");
+      for(let j=0;j<3;j++){
+        ctx.strokeStyle="#fff9dc";ctx.lineWidth=4;ctx.beginPath();
+        ctx.moveTo(69+j*20,554);ctx.lineTo(60+j*20,563);ctx.lineTo(69+j*20,572);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(intro<=closed && intro>=opening){
+      const theme=week[state.day];
+      ctx.globalAlpha=Math.min(1,(closed-intro)*10,(intro-opening)*10);
+      box(341,157,598,338,30,"#0d1b25");
+      box(350,166,580,320,24,"#172d39");
+      pill(558,190,164,30,"DAY  0"+(state.day+1)+"   /   05",theme.accent,"#11202a",15);
+      text(dayNames[state.day],640,264,40,"#fffbed",850,"center");
+      text(theme.name,640,308,19,theme.accent,700,"center");
+      box(476,355,328,4,2,"#4b6370");
+      box(476,355,82*state.day,4,2,role.color);
+      dayNames.forEach((name,i)=>{
+        const x=476+i*82, color=i<=state.day?role.color:"#6e8490";
+        box(x-9,348,18,18,9,color);
+        if(i===state.day)box(x-4,353,8,8,4,"#162d38");
+        text(name[0],x,386,15,color,700,"center");
+      });
+      text("“"+thoughts[role.avatar][state.day]+"”",640,441,24,"#fffbed",700,"center");
+    }
     ctx.restore();
+    pill(535,650,210,36,"ENTER   건너뛰기","#243a47","#f2f7f8",15);
   }
   function drawCoach(coach) {
     const x = 44 + coach * 568, y = 205, w = 550, h = 388;
@@ -702,12 +762,30 @@
     ctx.fillStyle = seatColor; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.fill();
     ctx.strokeStyle = "rgba(177,198,225,.36)"; ctx.lineWidth = 1; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.08)"; roundRect(ctx, b.x + 8, b.y + 13, b.w - 16, 5, 3); ctx.fill();
+    if(focused && intro>closed){
+      const lift=ease((duration-intro)/.25);
+      ctx.save();
+      ctx.globalAlpha=1-lift;
+      portrait(p.type.k,b.x,b.y-34*lift,1,p.action);
+      ctx.restore();
+      return;
+    }
     portrait(p.type.k,b.x,b.y,1,p.action);
     thought(b,p,focused);
   }
   function drawPlayer() {
     const b = seatBox(state.focus);
-    const px = b.x + b.w / 2, py = b.row === 0 ? b.y + 123 : b.y - 34;
+    const px=b.x+b.w/2, start=b.row===0?b.y+123:b.y-34;
+    const elapsed=duration-intro;
+    const sit=intro>closed?ease((elapsed-.10)/.32):0;
+    const py=start+(b.y+30-start)*sit;
+    if(sit>0){
+      const glow=ease((elapsed-.1)/.18);
+      ctx.save();ctx.globalAlpha=glow;
+      pill(px-44,b.y-29-10*glow,88,29,`+${state.result.points}점`,"#143944","#ffdf84",17);
+      for(const side of [-1,1])text("✦",px+side*(17+9*glow),b.y+28-14*glow,21,"#ffe789",800,"center");
+      ctx.restore();
+    }
     ctx.fillStyle = "rgba(7,13,19,.4)"; ctx.beginPath(); ctx.ellipse(px, py + 15, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#f4b377"; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
@@ -715,7 +793,7 @@
     ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
     ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
     roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
-    pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
+    if(sit===0) pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
   }
   function drawGameScene() {
     drawBg();
@@ -819,7 +897,7 @@
     if (state.screen === "play") {
       const dt = Math.min(100, now - state.lastTick); state.lastTick = now;
       if(intro>0){
-        intro=Math.max(0,intro-dt/1000);
+        advanceDoors(dt/1000);
         render(); requestAnimationFrame(tick); return;
       }
       state.timeLeft -= dt / 1000;
@@ -864,6 +942,12 @@
   window.addEventListener("keydown", ev => {
     const key = ev.key.toLowerCase();
     if (key==="escape") { state.screen="title"; return; }
+    if(ev.repeat && ["enter","e"," "].includes(key)) return;
+    if(state.screen==="play" && intro>0){
+      ev.preventDefault();
+      if(key==="enter") advanceDoors(duration);
+      return;
+    }
     if (state.screen==="title") {
       if (["arrowleft","a","1"].includes(key)) chooseRole(0);
       if (["arrowright","d","2"].includes(key)) chooseRole(1);
