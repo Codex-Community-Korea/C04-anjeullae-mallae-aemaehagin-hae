@@ -41,25 +41,35 @@
     const line = Math.floor(code / 100);
     const colors = {2:["#00A84F","#08723b"],3:["#EF7C1C","#A64F14"]};
     const [color,dark] = colors[line];
-    return {name, code, before, after, beforeCode:code-1, afterCode:code+1,
+    return {name, code, before, after, beforeCode:code===201?243:code-1, afterCode:code+1,
       line:line+"호선", color, dark, transfer:transfers.map(([n,color])=>({n,color}))};
   }
   const stationPool = [
-    station("홍대입구",239,"합정","신촌",[["공항","#0090D2"],["경의","#77C4A3"]]),
-    station("강남",222,"역삼","교대",[["S","#D4003B"]]),
-    station("신촌",240,"홍대입구","이대"),
-    station("종로3가",329,"안국","을지로3가",[["1","#0052A4"],["5","#8B50A4"]]),
-    station("잠실",216,"잠실나루","잠실새내",[["8","#E6186C"]]),
-    station("합정",238,"당산","홍대입구",[["6","#CD7C2F"]]),
-    station("성수",211,"뚝섬","건대입구"),
+    station("시청",201,"충정로","을지로입구",[["1","#0052A4"]]),
+    station("을지로3가",203,"을지로입구","을지로4가",[["3","#EF7C1C"]]),
+    station("을지로4가",204,"을지로3가","동대문역사문화공원",[["5","#8B50A4"]]),
+    station("동대문역사문화공원",205,"을지로4가","신당",[["4","#00A5DE"],["5","#8B50A4"]]),
+    station("신당",206,"동대문역사문화공원","상왕십리",[["6","#CD7C2F"]]),
+    station("왕십리",208,"상왕십리","한양대",[["5","#8B50A4"],["경의","#77C4A3"],["수인","#FABE00"]]),
     station("건대입구",212,"성수","구의",[["7","#747F00"]]),
-    station("역삼",221,"선릉","강남"),
-    station("삼성",219,"종합운동장","선릉"),
+    station("잠실",216,"잠실나루","잠실새내",[["8","#E6186C"]]),
     station("종합운동장",218,"잠실새내","삼성",[["9","#BDB092"]]),
-    station("이대",241,"신촌","아현"),
-    station("압구정",336,"옥수","신사"),
-    station("안국",328,"경복궁","종로3가"),
-    station("교대",223,"강남","서초",[["3","#EF7C1C"]])
+    station("선릉",220,"삼성","역삼",[["수인","#FABE00"]]),
+    station("강남",222,"역삼","교대",[["신분당","#D4003B"]]),
+    station("교대",223,"강남","서초",[["3","#EF7C1C"]]),
+    station("사당",226,"방배","낙성대",[["4","#00A5DE"]]),
+    station("신도림",234,"대림","문래",[["1","#0052A4"]]),
+    station("당산",237,"영등포구청","합정",[["9","#BDB092"]]),
+    station("합정",238,"당산","홍대입구",[["6","#CD7C2F"]]),
+    station("홍대입구",239,"합정","신촌",[["공항","#0090D2"],["경의","#77C4A3"]]),
+    station("불광",322,"연신내","녹번",[["6","#CD7C2F"]]),
+    station("종로3가",329,"안국","을지로3가",[["1","#0052A4"],["5","#8B50A4"]]),
+    station("충무로",331,"을지로3가","동대입구",[["4","#00A5DE"]]),
+    station("약수",333,"동대입구","금호",[["6","#CD7C2F"]]),
+    station("옥수",335,"금호","압구정",[["경의","#77C4A3"]]),
+    station("고속터미널",339,"잠원","교대",[["7","#747F00"],["9","#BDB092"]]),
+    station("양재",342,"남부터미널","매봉",[["신분당","#D4003B"]]),
+    station("도곡",344,"매봉","대치",[["수인","#FABE00"]])
   ];
   const passengerTypes = [
   {
@@ -68,14 +78,7 @@
     "label": "회사원",
     "item": "서류가방",
     "color": "#526da3",
-    "destinations": [
-      "강남",
-      "종로3가",
-      "홍대입구",
-      "역삼",
-      "삼성",
-      "교대"
-    ],
+    "destinations": ["강남","종로3가","시청","선릉","양재","교대"],
     "prep": "가방을 챙긴다"
   },
   {
@@ -84,14 +87,7 @@
     "label": "대학생",
     "item": "전공책",
     "color": "#477ac9",
-    "destinations": [
-      "신촌",
-      "홍대입구",
-      "종로3가",
-      "이대",
-      "건대입구",
-      "교대"
-    ],
+    "destinations": ["왕십리","홍대입구","충무로","사당","건대입구","교대"],
     "prep": "책을 덮는다"
   },
   {
@@ -100,14 +96,7 @@
     "label": "사진작가",
     "item": "카메라",
     "color": "#d79444",
-    "destinations": [
-      "홍대입구",
-      "잠실",
-      "신촌",
-      "성수",
-      "안국",
-      "합정"
-    ],
+    "destinations": ["홍대입구","잠실","충무로","옥수","을지로3가","합정"],
     "prep": "렌즈를 정리한다"
   },
   {
@@ -116,14 +105,7 @@
     "label": "쇼핑객",
     "item": "쇼핑백",
     "color": "#ca527e",
-    "destinations": [
-      "잠실",
-      "홍대입구",
-      "종로3가",
-      "삼성",
-      "압구정",
-      "이대"
-    ],
+    "destinations": ["잠실","홍대입구","동대문역사문화공원","신도림","고속터미널"],
     "prep": "쇼핑백을 모은다"
   },
   {
@@ -132,12 +114,7 @@
     "label": "야구팬",
     "item": "야구공",
     "color": "#f6efe6",
-    "destinations": [
-      "잠실",
-      "강남",
-      "종합운동장",
-      "건대입구"
-    ],
+    "destinations": ["잠실","사당","종합운동장","건대입구","당산"],
     "prep": "모자를 고쳐 쓴다"
   },
   {
@@ -155,13 +132,7 @@
     "label": "개발자",
     "item": "노트북",
     "color": "#6556a4",
-    "destinations": [
-      "강남",
-      "종로3가",
-      "성수",
-      "역삼",
-      "삼성"
-    ],
+    "destinations": ["강남","을지로3가","선릉","신도림","양재","도곡"],
     "prep": "노트북을 닫는다"
   },
   {
@@ -170,13 +141,7 @@
     "label": "미대생",
     "item": "화구통",
     "color": "#e86654",
-    "destinations": [
-      "홍대입구",
-      "신촌",
-      "이대",
-      "건대입구",
-      "안국"
-    ],
+    "destinations": ["홍대입구","왕십리","을지로4가","건대입구","동대문역사문화공원"],
     "prep": "화구통을 챙긴다"
   },
   {
@@ -185,14 +150,7 @@
     "label": "여행객",
     "item": "캐리어",
     "color": "#31a7aa",
-    "destinations": [
-      "홍대입구",
-      "종로3가",
-      "잠실",
-      "안국",
-      "합정",
-      "압구정"
-    ],
+    "destinations": ["홍대입구","종로3가","고속터미널","불광","합정","신당"],
     "prep": "손잡이를 뽑는다"
   },
   {
@@ -201,13 +159,7 @@
     "label": "의료인",
     "item": "구급가방",
     "color": "#41af99",
-    "destinations": [
-      "신촌",
-      "잠실",
-      "교대",
-      "압구정",
-      "역삼"
-    ],
+    "destinations": ["왕십리","잠실","교대","약수","도곡","불광"],
     "prep": "가방을 당긴다"
   },
   {
@@ -216,13 +168,7 @@
     "label": "버스커",
     "item": "기타",
     "color": "#a2444b",
-    "destinations": [
-      "홍대입구",
-      "종로3가",
-      "합정",
-      "건대입구",
-      "종합운동장"
-    ],
+    "destinations": ["홍대입구","종로3가","합정","건대입구","종합운동장","신당"],
     "prep": "기타를 고쳐 멘다"
   },
   {
@@ -231,13 +177,7 @@
     "label": "꽃집직원",
     "item": "꽃다발",
     "color": "#438351",
-    "destinations": [
-      "강남",
-      "잠실",
-      "성수",
-      "압구정",
-      "종합운동장"
-    ],
+    "destinations": ["강남","을지로4가","양재","옥수","당산","약수"],
     "prep": "꽃을 품에 안는다"
   }
 ];
@@ -258,7 +198,7 @@
   }
   chooseRole(1);
   const state = {
-    screen: "title", day: 0, score: 0, misses: 0,
+    screen: "title", day:0, score: 0, misses: 0,
     timeLeft: roundSeconds, focus: 0, passengers: [], lastTick: 0,
     result: null, savedBest: Number(localStorage.getItem("sitBest") || 0), flash: 0,
     hover: -1, clickButton: null, help: false
@@ -303,7 +243,7 @@
   }
   function newRound() {
     duel=null;
-    // Only a new weekday draws a station and restores all three attempts.
+    // Each stop draws a distinct station and restores all three attempts.
     state.misses=0; state.car=1; transfer=null;
     const options = remainingStations.filter(s => s !== currentStation &&
       (remainingStations.length !== stationPool.length || s !== previousStart));
@@ -318,7 +258,24 @@
     if(villain){
       // Leave the deduction clues and all genuine departures intact.
       const candidates=state.passengers.filter(p=>p!==caller && p.destination!==currentStation.name && !p.cues);
-      if(candidates.length)commotion=pick(candidates);
+      if(candidates.length){
+        commotion=pick(candidates);
+        if(villain.draw===drawSpeaker)commotion.call=pick(stationPool.filter(s=>s!==currentStation)).name;
+        if(villain.legDuel){
+          // Reserve the adjacent seat for the seated villain without removing a clue.
+          const adjacent=commotion.id+(seatBox(commotion.id).col<3?1:-1);
+          const neighbor=state.passengers[adjacent];
+          if(!candidates.includes(neighbor)){
+            const replacement=pick(candidates.filter(p=>p!==commotion));
+            neighbor.id=replacement.id;
+            state.passengers[neighbor.id]=neighbor;
+            replacement.id=adjacent;
+            state.passengers[adjacent]=replacement;
+          }
+          state.passengers[adjacent].wideSeat=true;
+          commotion.legSeat=true;
+        }
+      }
     }
   }
   function fillCar(){
@@ -361,6 +318,7 @@
     const first=rand(targets.length);
     for(let i=0;i<level.hints+level.fakes;i++){
       const rider=i<level.hints?targets[(first+i)%targets.length]:decoys.splice(rand(decoys.length),1)[0];
+      if(i>=level.hints)rider.fakeMove=pick(fakeMoves);
       const slot=slots.splice(rand(slots.length),1)[0];
       (rider.cues??=[]).push(1.2+slot*gap+Math.random()*.4);
       if(rider.changeAt!==3){
@@ -371,11 +329,19 @@
     state.focus = rand(seatCount);
     state.lastTick = performance.now();
   }
+  const fakeMoves=[
+    {kind:"phone",reveal:"가방에서 폰만 꺼냈어요!"},
+    {kind:"stretch",reveal:"기지개를 켠 거였어요!"},
+    {kind:"sleep",reveal:"역만 확인하고 다시 잠들었어요!"}
+  ];
+  const totalStops=dayNames.length;
   function startGame() {
     villainSchedule.clear();
     const availableDays=[1,2,3];
-    const guests=Math.random()<0.5?[pick(villains)]:villains;
-    for(const guest of guests){
+    const guests=[...villains];
+    const count=1+rand(2);
+    for(let i=0;i<count;i++){
+      const [guest]=guests.splice(rand(guests.length),1);
       const [day]=availableDays.splice(rand(availableDays.length),1);
       villainSchedule.set(day,guest);
     }
@@ -400,7 +366,11 @@
     {label:"단소 빌런",draw:drawVillain,
       details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","단소로 주변 승객을 놀라게 해요"],[2,"공략","자동 경쟁 · 시작 신호 후 Space 연타!"]]},
     {label:"댄싱 머신",draw:drawPerformer,
-      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","춤으로 주변 승객의 시선을 끌어요"],[2,"공략","자동 경쟁 · 시작 신호 후 Space 연타!"]]}
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","춤으로 주변 승객의 시선을 끌어요"],[2,"공략","자동 경쟁 · 시작 신호 후 Space 연타!"]]},
+    {label:"스피커맨",draw:drawSpeaker,
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","스피커폰으로 엉뚱한 역을 외쳐요"],[2,"공략","경쟁 후엔 좌석 번호가 있는 통화만 믿어요."]]},
+    {label:"쩍벌마스터",draw:drawWide,legDuel:true,
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","앉아서 옆자리까지 다리를 벌려요"],[2,"공략","다리 싸움! 3초간 Space로 내 공간을 지켜요."]]}
   ];
   let commotion=null, villain=null, sceneAge=0;
   const villainPending=()=>commotion!==null && !commotion.vacated;
@@ -418,7 +388,7 @@
 
     toast.classList.remove("show");
     const level=levels[state.day];
-    duel={level,start:performance.now()+readyMs,taps:0,last:-Infinity,share:50};
+    duel={level,legs:!!selectedPassenger().legSeat,start:performance.now()+readyMs,taps:0,last:-Infinity,share:50};
   }
   function updateDuel(now){
     const elapsed=now-duel.start;
@@ -475,6 +445,7 @@
     if (state.screen !== "play" || intro>0) return;
     const p = selectedPassenger();
     if(villainPending())return;
+    if(p.wideSeat || (p.legSeat && p.taken)){showToast("쩍벌마스터가 막고 있어요. 다른 자리를 골라요!");return;}
     state.flash = 1;
     if(p.taken && state.timeLeft>0){showToast("이미 찬 자리예요. 다른 승객을 선택하세요.");return;}
     if(lost)p.taken=true;
@@ -488,13 +459,16 @@
       toast.classList.remove("show");
       state.result = { kind: "day", points, caught, passenger: p, station: currentStation.name };
       intro=duration+(p.vacated || p.raced?0:1);
-      if (state.day === 4 && state.score > state.savedBest) {
+      if (state.day === totalStops-1 && state.score > state.savedBest) {
         state.savedBest = state.score;
         localStorage.setItem("sitBest", String(state.score));
       }
       return;
     }
-    retryInPlace(lost?"\uC606 \uC2B9\uAC1D\uC774 \uBA3C\uC800 \uC549\uC558\uC5B4\uC694":"\uC544\uC9C1 \uB0B4\uB9AC\uC9C0 \uC54A\uC544\uC694");
+    const age=cueAge(p);
+    const fooled=p.fakeMove && age>=0 && age<=cueDuration()+.75;
+    const loss=p.legSeat?"다리 싸움에서 밀려났어요":"옆 승객이 먼저 앉았어요";
+    retryInPlace(lost?loss:fooled?p.fakeMove.reveal:"아직 내리지 않아요");
   }
 
   function moveFocus(dx, dy) {
@@ -533,7 +507,8 @@
     ctx.fillStyle = "rgba(8,14,22,.34)"; ctx.fillRect(0, 0, W, 76);
     text(role.route, 36, 25, 15, role.color, 700);
     text(dayNames[state.day], 36, 50, 20, "#f4f5f1", 800);
-    const progressX = 147, progressW = 260;
+    const progressX = 147;
+    text("전체 "+(state.day+1)+" / "+totalStops+"역",progressX,20,13,"#c5efcf",700);
     for (let i = 0; i < 5; i++) {
       const x = progressX + i * 52;
       ctx.fillStyle = i < state.day ? "#9bd9b2" : (i === state.day ? "#eeb477" : "#354654");
@@ -588,7 +563,7 @@
     const eventLabel=
       state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  진짜 신호 "+levels[state.day].hints+"회";
     if(villainPending()){
-      const hint="곧 자리 경쟁 시작! 신호가 나오면 Space 연타!";
+      const hint=villain.legDuel?"옆자리에서 다리 싸움! 신호가 나오면 Space 연타!":"곧 자리 경쟁 시작! 신호가 나오면 Space 연타!";
       pill(281,179,718,26,villain.label+" 등장  ·  "+hint,"#ffdc91","#152838",16);
     }
     else pill(281,181,718,23,"난이도 "+(state.day+1)+" / 5    ·    "+eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
@@ -691,7 +666,7 @@
   function advanceDoors(seconds){
     const next=Math.max(0,intro-seconds);
     if(intro>closed && next<=closed){
-      if(state.day===4){
+      if(state.day===totalStops-1){
         intro=0;
         endingStart=performance.now(); state.screen="clear";
         switchMusic(null);
@@ -744,7 +719,7 @@
       ctx.globalAlpha=Math.min(1,(closed-intro)*10,(intro-opening)*10);
       box(341,157,598,338,30,"#0d1b25");
       box(350,166,580,320,24,"#172d39");
-      pill(558,190,164,30,"DAY  0"+(state.day+1)+"   /   05",theme.accent,"#11202a",15);
+      pill(558,190,164,30,"전체 "+(state.day+1)+" / "+totalStops+"역",theme.accent,"#11202a",15);
       text(dayNames[state.day],640,264,40,"#fffbed",850,"center");
       text(theme.name,640,308,19,theme.accent,700,"center");
       box(476,355,328,4,2,"#4b6370");
@@ -808,7 +783,8 @@
     }
   }
   function drawCommotion(){
-    const b=seatBox(commotion.id), t=sceneAge, dir=b.col<3?1:-1;
+    const b=seatBox(commotion.id), t=sceneAge;
+    const dir=b.col<3?1:-1;
     const approach=ease(t/1.3);
     const x=b.x+28-dir*(66+112*(1-approach)+13*Math.sin(t*4));
     const step=Math.sin(t*13);
@@ -816,6 +792,48 @@
     ctx.globalAlpha=ease(t/.25);
     ctx.translate(x,390-3*Math.abs(step));ctx.scale(dir,1);
     villain.draw(0,0,.91,step);
+    ctx.restore();
+    if(commotion.call && (villainPending() || state.timeLeft<=hintSeconds)){
+      pill(b.col<3?825:150,366,304,34,"스피커폰  “나 "+commotion.call+"에서 내려!”","#692c43","#ffe0e6",15);
+    }
+  }
+  function drawSpeaker(x,y,scale,step){drawGuest(x,y,scale,step,true);}
+  function drawWide(x,y,scale,step){drawGuest(x,y,scale,step,false);}
+  function drawGuest(x,y,scale,step,speaker){
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+    const coat=speaker?"#fc687e":"#f7ad41", skin="#ffbc8c", dark="#192539";
+    function box(x,y,w,h,c,r=3){ctx.fillStyle=c;roundRect(ctx,x,y,w,h,r);ctx.fill();}
+    function limb(x,y,u,v,c,w){
+      ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
+    }
+    for(const side of [-1,1]){
+      const foot=side*(speaker?9+step*4:28+step*2);
+      if(speaker)limb(side*8,10,foot,32,dark,12);
+      else{
+        limb(side*8,13,foot,19,dark,12);
+        limb(foot,19,foot,32,dark,11);
+      }
+      box(foot-8,31,16,7,"#e3edf4");
+      limb(side*12,-2,side*22,9,coat,9);
+      limb(side*22,9,side*15,15,skin,7);
+    }
+    box(-18,-10,36,29,coat,9);
+    box(-13,6,26,8,"#0002");
+    box(-15,-33,30,27,skin,11);
+    box(-16,-36,32,12,dark,7);
+    for(const side of [-1,1])box(side*6-2,-21,4,5,dark,2);
+    if(speaker){
+      box(-4,-15,10,8,"#782d42");
+      limb(14,10,22,-8,skin,8);
+      box(16,-22,13,23,dark);
+      box(18,-20,9,16,"#84effa");
+      for(const d of [-1,0,1])limb(34,-12+d*5,41+step*2,-12+d*10,"#ffd760",3);
+    }else{
+      box(-18,-29,36,5,coat);
+      box(-9,-14,18,5,dark);
+      text("↔",0,2,19,dark,900,"center");
+    }
     ctx.restore();
   }
   function drawPerformer(x,y,scale,step){
@@ -1048,6 +1066,15 @@
     ctx.fillStyle = seatColor; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.fill();
     ctx.strokeStyle = "rgba(177,198,225,.36)"; ctx.lineWidth = 1; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.08)"; roundRect(ctx, b.x + 8, b.y + 13, b.w - 16, 5, 3); ctx.fill();
+    if(p.wideSeat){
+      drawWide(b.x+28,b.y+34,.92,Math.sin(sceneAge*4));
+      pill(b.x-10,b.y-23,76,20,"쩍벌마스터","#ffce70","#152839",12);
+      return;
+    }
+    if(p.taken && p.legSeat){
+      pill(b.x-5,b.y+27,66,23,"공간 부족","#902e3b","#fff",12);
+      return;
+    }
     if(p.taken){
       portrait(1,b.x,b.y,1,2);
       pill(b.x-3,b.y+58,62,21,"착석 완료","#ff9c85","#172631",11);
@@ -1071,12 +1098,26 @@
     const age=cueAge(p);
     if(age>=0 && age<cueDuration()){
       const u=age/cueDuration(), real=p.destination===currentStation.name;
-      const {lift,turn,lean}=cuePose(u,real,b.col<3?-1:1);
+      const {lift,turn,lean:baseLean}=cuePose(u,real,b.col<3?-1:1);
+      const fake=p.fakeMove?.kind;
+      const lean=fake==="stretch"?-3.2*turn:baseLean;
+      const reveal=u>.48 && !real;
       ctx.save();
       ctx.translate(b.x+28+5*lean,b.y+74-6*Math.abs(lean));
       ctx.rotate(.08*lean);
-      portrait(p.type.k,-28,-74,1,-1,0,lift,turn);
+      const action=reveal && fake==="phone"?2:reveal && fake==="sleep"?3:-1;
+      portrait(p.type.k,-28,-74,1,action,0,lift,turn);
+      if(fake==="stretch"){
+        for(const side of [-1,1]){
+          ctx.strokeStyle="#ffc594";ctx.lineWidth=6;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(side*16,-31);ctx.lineTo(side*25,-18-54*Math.sin(u*Math.PI));ctx.stroke();
+        }
+      }
       ctx.restore();
+      if(reveal){
+        pill(b.x-7,b.y+61,70,21,fake==="sleep"?"쿨쿨…":fake==="stretch"?"으차차":"알림 확인","#492e51","#ffdfae",11);
+        return;
+      }
     }else portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
       pill(b.x-2,b.y+(b.row?87:-35),60,26,"통화 중","#ffce70","#152839",14);
@@ -1099,17 +1140,46 @@
     }
     if(duel && aisle===1)pill(b.x-2,b.y+27,60,24,"빈자리","#ffdf84","#132735",14);
   }
+  function drawLegDuel(now){
+    const push=now-duel.last<95?4:0;
+    const contact=640+(duel.share-50)*1.12+push;
+    panel(0,76,W,535,0,"#06111bbc");
+    panel(360,155,560,349,28,"#122535");
+    pill(433,175,170,33,"나","#a4f3cf","#112839",18);
+    pill(677,175,170,33,"쩍벌마스터","#ffb079","#321e20",18);
+    for(const x of [525,755]){
+      panel(x-111,224,222,190,19,"#263e64");
+      panel(x-111,386,222,38,13,"#405b81");
+    }
+    // Keep each upper body on its own cushion. The knees meet at the gauge boundary.
+    ctx.save();ctx.beginPath();ctx.rect(390,210,500,170);ctx.clip();
+    portrait(role.avatar,447+push,218,2.8,-1,0,0,0,null,true);
+    drawWide(755,334,3,0);
+    ctx.restore();
+    function leg(hip,knee,color){
+      ctx.lineCap="round";ctx.lineJoin="round";ctx.lineWidth=34;
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(hip,370);
+      ctx.lineTo(knee,403);ctx.lineTo(knee,455);ctx.stroke();
+      panel(knee-24,449,48,22,9,"#f6efdc");
+      panel(knee-24,466,48,6,3,"#8ca1ac");
+    }
+    leg(498,460,"#365c69");leg(552,contact-17,"#365c69");
+    leg(782,820,"#1b2333");leg(728,contact+17,"#1b2333");
+    text("✦",contact,399,push?46:28,"#ffdd79",900,"center");
+  }
   function drawDuel(){
     const now=performance.now(), elapsed=now-duel.start;
     const ready=elapsed<0, done=elapsed>=raceMs, win=duel.share>50;
     const mint="#a4f3cf", coral="#ffa28c";
     ctx.fillStyle="#081523f7"; roundRect(ctx,154,517,972,211,24);ctx.fill();
-    const heading=ready?"돌발 경쟁! 스페이스바 준비":done?(win?"자리 경쟁 승리!":"옆 승객이 먼저 앉았어요"):"스페이스바 연타!";
+    const heading=duel.legs
+      ? ready?"다리 싸움! 스페이스바 준비":done?(win?"내 자리 사수 성공!":"다리 싸움에서 밀려났어요"):"다리 싸움! 스페이스바 연타!"
+      : ready?"돌발 경쟁! 스페이스바 준비":done?(win?"자리 경쟁 승리!":"옆 승객이 먼저 앉았어요"):"스페이스바 연타!";
     pill(187,536,149,36,duel.level.label+" · "+duel.level.goal+"회 목표","#35475c","#ffe5a9",16);
     text(heading,640,554,29,done&&!win?coral:"#ffffff",850,"center");
     pill(974,536,113,36,ready?"준비":done?"종료":((raceMs-elapsed)/1000).toFixed(1)+"초","#30465a","#ffdf84",19);
     text("나   "+duel.share+"%",202,593,22,mint,800);
-    text((100-duel.share)+"%   옆 승객",1078,593,22,coral,800,"right");
+    text((100-duel.share)+"%   "+(duel.legs?"쩍벌마스터":"옆 승객"),1078,593,22,coral,800,"right");
     ctx.save();roundRect(ctx,202,616,876,26,13);ctx.clip();
     ctx.fillStyle=coral;ctx.fillRect(202,616,876,26);
     ctx.fillStyle=mint;ctx.fillRect(202,616,876*duel.share/100,26);ctx.restore();
@@ -1198,9 +1268,10 @@
       ctx.restore();
       pill(348,359,584,70,transfer.reason+"  ·  "+state.car+"호차로 이동  →  남은 기회 "+(3-state.misses)+"회","#102337f7","#ffe3a4",21);
     }
+    if(duel?.legs){drawLegDuel(performance.now());drawDuel();return;}
     if(duel || intro>closed)drawDeparture();
     if(!transfer)drawPlayer();
-    if(commotion)drawCommotion();
+    if(commotion && !commotion.legSeat)drawCommotion();
     if(duel){drawPlayer(true);drawDuel();return;}
     const p = selectedPassenger(), b = seatBox(state.focus);
     ctx.fillStyle = "#314650"; roundRect(ctx, 36, 610, 380, 111, 12); ctx.fill();
@@ -1228,6 +1299,9 @@
     } else {
       text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 "+hintSeconds+"초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
     }
+    if(p.wideSeat || (p.legSeat && p.taken)){
+      text(p.wideSeat?"쩍벌마스터 · 착석 중":"다리를 벌려 앉을 공간이 없어요",466,680,20,"#ffa28c",700);return;
+    }
     if(p.taken){text("이미 자리를 잡은 승객",466,680,20,"#ffa28c",700);return;}
     portrait(p.type.k,462,640,.96,p.action);
     text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
@@ -1240,10 +1314,10 @@
      hint:"오늘은 야구 경기 날! 야구공을 들고 짐을 챙기는 승객을 찾아봐.",
      cards:[[0,1],[4,1],[2,3]], answer:1,
      why:"야구팬이 내렸어. 같은 가방 그림이라도 역과 소지품이 어울리는지 확인해."},
-    {station:"신촌", title:"통화 속에서 목적지를 찾아봐",
+    {station:"왕십리", title:"통화 속에서 목적지를 찾아봐",
      hint:"노란 통화 표시를 확인해. 짐을 챙겨도 계속 타는 승객이 있어.",
      cards:[[1,2],[3,1],[0,0]], answer:0,
-     get why(){return "대학생은 신촌에서 만나기로 했어. 실전에서는 "+hintSeconds+"초가 남으면 하단에 통화 내용이 떠."}},
+     get why(){return "대학생은 왕십리에서 만나기로 했어. 실전에서는 "+hintSeconds+"초가 남으면 하단에 통화 내용이 떠."}},
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
      get hint(){return "실전 탐색 시간은 "+roundSeconds+"초야. 졸다가 문 쪽을 보는 승객을 찾아봐."},
      cards:[[5,3],[8,0],[0,3]], answer:2,
@@ -1267,7 +1341,7 @@
     lesson.done=lesson.focus===q.answer;
     lesson.feedback=lesson.done?q.why:[
       "가방 그림만으론 부족해. 유니폼과 야구공을 찾아봐.",
-      "문을 확인하는 행동은 페이크일 수 있어. 신촌에서 만나자는 말을 찾아봐.",
+      "문을 확인하는 행동은 페이크일 수 있어. 왕십리에서 만나자는 말을 찾아봐.",
       "처음부터 문을 본 승객과 새로 깨어난 승객을 구분해 봐."
     ][lesson.step];
   }
@@ -1292,7 +1366,7 @@
       text(passengerTypes[k].label+"  ·  "+passengerTypes[k].item,x+160,510,18,"#fff",700,"center");
       if(lesson.step===1 && i===0)pill(x+216,314,85,30,"통화 중","#ffce70","#192d37",15);
     });
-    const tip=lesson.step===1?"“신촌에서 만나자. 곧 도착해!”":"말풍선은 행동 단서야. 소지품과 함께 판단해 봐.";
+    const tip=lesson.step===1?"“왕십리에서 만나자. 곧 도착해!”":"말풍선은 행동 단서야. 소지품과 함께 판단해 봐.";
     text(lesson.feedback||tip,640,579,19,lesson.done?mint:"#ffdb96",650,"center");
     pill(440,619,400,61,lesson.done?(lesson.step===2?"실전 시작   ↵":"다음 연습   →"):"자리 잡기   ↵",mint,"#162934",21);
     text("← →  또는 클릭으로 선택     ·     SPACE 로 확인",640,713,16,muted,600,"center");
@@ -1318,12 +1392,14 @@
     ev.preventDefault();ev.currentTarget.blur();home();
   });
   function cardIndex(x,y){
-    if(y>=644 && y<=721){
-      if(x>=680 && x<=936)return specialIndex;
-      if(x>=948 && x<=1204)return specialIndex+1;
+    if(y>=560 && y<=721){
+      const row=y>=644?2:0;
+      if(y>637 && y<644)return -1;
+      if(x>=680 && x<=936)return specialIndex+row;
+      if(x>=948 && x<=1204)return specialIndex+row+1;
     }
-    const c=Math.floor((x-680)/134),r=Math.floor((y-99)/183);
-    return c>=0&&c<4&&r>=0&&r<3&&x-680-c*134<=122&&y-99-r*183<=167?r*4+c:-1;
+    const c=Math.floor((x-680)/134),r=Math.floor((y-99)/153);
+    return c>=0&&c<4&&r>=0&&r<3&&x-680-c*134<=122&&y-99-r*153<=143?r*4+c:-1;
   }
   function menuIndex(x,y){
     const i=Math.floor((x-70)/175);
@@ -1416,7 +1492,7 @@
       center("나  "+share+"%     ·     상대  "+(100-share)+"%",494,21);
       center("3초 뒤 내 비율이 50%를 넘으면 승리!",544,19,mint);
       title("신호가 뜨면 Space 연타!");
-      text("일반 경쟁은 주 1회, 빌런과는 등장할 때마다 겨뤄요.",559,263,20,ink,650);
+      text("일반 경쟁은 주 1회! 쩍벌마스터와는 앉아서 다리 싸움!",559,263,20,ink,650);
       row(327,"기회 −1","오답 · 시간 초과 · 경쟁 패배");
       row(390,"다음 칸","기회가 2회 이상이면 1회를 써서 이동");
       row(453,"착석 점수","남은 기회당 100점  ·  빌런 승리는 100점");
@@ -1445,7 +1521,10 @@
         [[0,"소지품",rider.item],[1,"준비 행동",rider.prep],[2,"목적지 후보",rider.destinations.length===stationPool.length?"모든 역":rider.destinations.join(" · ")]];
       for(const [i,label,value] of details){
         text(label,104,466+i*61,16,mint,700);
-        text(value,216,466+i*61,i===2?16:20,"#fff",650);
+        if(i===2 && !special && rider.destinations.length<stationPool.length){
+          text(rider.destinations.slice(0,3).join(" · "),216,579,16,"#fff",650);
+          text(rider.destinations.slice(3).join(" · "),216,606,16,"#fff",650);
+        }else text(value,216,466+i*61,i===2?16:20,"#fff",650);
       }
       drawRoster(entry);
       text(special?"같은 칸에서 재도전해도 빌런은 남아 있어요.":"목적지 후보와 행동, 통화 내용을 함께 살펴보세요.",70,691,17,sub,600);
@@ -1453,20 +1532,22 @@
   }
   function drawRoster(active=-1){
     passengerTypes.forEach((t,i)=>{
-      const x=680+i%4*134,y=99+Math.floor(i/4)*183;
-      ctx.fillStyle=i===active?"#416b67":"#243946";roundRect(ctx,x,y,122,167,16);ctx.fill();
+      const x=680+i%4*134,y=99+Math.floor(i/4)*153;
+      ctx.fillStyle=i===active?"#416b67":"#243946";roundRect(ctx,x,y,122,143,16);ctx.fill();
       if(i===active){ctx.strokeStyle="#baf1cf";ctx.lineWidth=3;ctx.stroke();}
-      portrait(i,x+19,y+7,1.5);
-      text(t.label,x+61,y+144,16,"#e1eee4",700,"center");
+      portrait(i,x+23,y+5,1.35);
+      text(t.label,x+61,y+122,16,"#e1eee4",700,"center");
     });
     villains.forEach((v,i)=>{
-      const x=680+i*268;
+      const x=680+i%2*268;
+      ctx.save();ctx.translate(0,i<2?-84:0);
       ctx.fillStyle=active===specialIndex+i?"#416b67":"#243946";
       roundRect(ctx,x,644,256,77,16);ctx.fill();
       ctx.strokeStyle="#ffdc91";ctx.lineWidth=2;ctx.stroke();
       v.draw(x+40,682,.83,0);
       text("스페셜 빌런",x+86,669,13,"#ffdc91",800);
       text(v.label,x+86,696,18,"#fff",800);
+      ctx.restore();
     });
   }
   function drawCaption(str,y){
@@ -1589,7 +1670,7 @@
     drawCaption("앉을래 말래",190);
     drawCaption("애매하긴 해★",264);
     text(role.line, 71, 329, 17, "#c5d1ce", 500);
-    text("전광판 중앙의 역에서 내릴 승객을 맞혀 보세요.", 71, 357, 17, "#c5d1ce", 500);
+    text("환승역 25곳 중 하루 한 역씩, 5일간 자리를 잡아 보세요.", 71, 357, 17, "#c5d1ce", 500);
     text("오늘의 주인공",70,395,14,"#d2e0df",700);
     text("← → 선택    ·    SPACE 시작",584,395,13,"#adc1c7",600,"right");
     roles.forEach((r,i)=>{
