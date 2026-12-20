@@ -1272,13 +1272,20 @@
     }
     ctx.translate(win?-23:-8,shoulder-73+(win?7*sin(t*1.4):18+8*breath));
     ctx.rotate(win?-.23+.06*sin(t*1.4):.12+.05*sin(t*2.5-.5));
-    const hair=student?"#603b35":"#212d42";
-    oval(0,-13,114,117,hair);
+    const hair=student?"#38242a":"#151d30";
+    function lock(color,path){
+      ctx.fillStyle=color;
+      ctx.fill(new Path2D(path));
+    }
+    box(-108,-100,216,128,hair,58);
     for(const side of [-1,1])oval(101*side,26,20,26,skin);
     box(-102,-85,204,190,skin,78);
     if(student){
-      for(let i=-2;i<=2;i++)oval(i*40,-69+6*sin(i*3),36,38+10*sin(i*2),hair);
-      stroke("#905a42",7,-59,-88,-33,-108,-11,-96);
+      // Loose centre part with overlapping curved bangs.
+      lock(hair,"M-107 15 Q-133 -42 -98 -86 Q-57 -142 6 -115 Q65 -135 101 -76 Q123 -47 103 16 L82 -25 Q73 -10 41 -8 Q52 -18 49 -32 Q23 -36 7 -72 Q4 -37 -31 -20 L-20 -39 Q-53 -6 -81 -4 L-75 -23 Z");
+      lock(gradient(-134,120,"#7a4935","#39242b"),"M6 -95 C-9 -148 -113 -122 -114 -37 Q-107 -53 -88 -60 Q-111 -27 -71 -8 Q-84 -29 -55 -47 Q-74 -23 -48 -11 C-55 -47 0 -37 6 -95");
+      lock(gradient(-130,118,"#744331","#39242b"),"M7 -92 C21 -139 110 -116 113 -38 L93 -56 Q101 -27 76 -14 Q82 -43 54 -49 Q73 -28 46 -14 C62 -45 12 -47 7 -92");
+      lock("#ac7150","M-83 -65 Q-60 -108 -15 -97 Q-56 -93 -83 -65 M28 -96 Q67 -98 86 -62 Q58 -91 28 -96");
       ctx.beginPath();ctx.arc(0,-9,120,Math.PI,2*Math.PI);
       ctx.lineWidth=15;ctx.strokeStyle="#fff1cf";ctx.stroke();
       for(const side of [-1,1]){
@@ -1287,8 +1294,11 @@
         box(side*122-7,1,14,34,"#f5ae58",7);
       }
     }else{
-      panel(hair,-108,-72,-63,-104,63,-99,109,-45,100,1,53,-58,22,-40,-37,-17,-101,-6);
-      stroke("#3d4a61",7,-76,-49,-18,-50,23,-83);
+      // Swept-back quiff and tapered sides above the glasses.
+      lock(hair,"M-102 19 Q-122 -42 -99 -75 Q-124 -110 -78 -130 Q-28 -158 44 -113 Q85 -121 104 -76 Q119 -42 101 18 L87 -21 Q69 -30 53 -74 Q11 -36 -58 -51 Q-86 -54 -90 -12 Z");
+      lock(gradient(-149,99,"#394966",hair),"M52 -96 C7 -161 -94 -157 -117 -99 L-84 -111 Q-115 -90 -86 -57 C-64 -40 23 -51 52 -96");
+      lock("#50607b","M-92 -103 Q-39 -148 29 -101 Q-38 -133 -92 -103 M-80 -78 Q-32 -66 20 -90 Q-38 -56 -80 -78");
+      lock("#34445f","M55 -97 Q98 -113 105 -39 Q91 -82 55 -97");
       stroke("#34445b",6,-12,23,0,17,12,23);
       for(const side of [-1,1]){
         const x=side*46;
