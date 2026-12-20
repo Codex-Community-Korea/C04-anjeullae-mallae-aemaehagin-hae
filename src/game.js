@@ -102,6 +102,7 @@
         }
       } else {
         state.day++;
+        state.misses = 0;
         state.stop = 0;
         newRound();
       }
@@ -174,7 +175,7 @@
     roundRect(ctx, 568, 57, Math.max(0, 144 * state.timeLeft / daySeconds[state.day]), 5, 3); ctx.fill();
     text("점수", 1011, 23, 10, "#8ea1ac", 600);
     text(String(state.score).padStart(4, "0"), 1011, 50, 19, "#f4f5f1", 800);
-    text("기회", 1128, 23, 10, "#8ea1ac", 600);
+    text("\uC5ED \uAE30\uD68C", 1128, 23, 10, "#8ea1ac", 600);
     for (let i = 0; i < 3; i++) {
       const x = 1128 + i * 25;
       ctx.beginPath(); ctx.arc(x + 5, 50, 7, 0, Math.PI * 2);
@@ -349,7 +350,7 @@
     text(String(state.savedBest).padStart(4, "0"), 70, 682, 19, "#e1eee4", 800);
     text("조작", 285, 653, 10, "#82959e", 600);
     text("방향키 / WASD 이동     ENTER / E 자리 잡기", 285, 682, 11, "#c0cbc6", 500);
-    text("2량 객차 · 28석 · 기회 3번", 1202, 701, 10, "#687e87", 600, "right");
+    text("\uC5ED마다 \uAE30\uD68C 3\uBC88", 1202, 701, 10, "#687e87", 600, "right");
   }
   function drawOverlay(title, subtitle, buttonText, color = "#c1efce", secondary = "") {
     ctx.fillStyle = "rgba(7,12,19,.75)"; ctx.fillRect(0, 0, W, H);
