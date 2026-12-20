@@ -440,11 +440,11 @@
   }
   // A week's art is sampled independently from its stations.
   const themes = [
-    {name:"한강의 아침",wall:"#d1e6e2",seat:"#286798",sky:"#56b8e9",haze:"#fbf4cb",far:"#74b2c9",near:"#397ca3",light:"#ffe392"},
-    {name:"비 내리는 도심",wall:"#9ab6d1",seat:"#36476a",sky:"#394974",haze:"#b9d7df",far:"#617fa0",near:"#2c405f",light:"#ffd286"},
-    {name:"노을빛 철교",wall:"#f3b381",seat:"#954840",sky:"#ff835d",haze:"#ffe29a",far:"#dd8268",near:"#7a4055",light:"#ffeda9"},
-    {name:"벚꽃길",wall:"#ffe1e1",seat:"#995a83",sky:"#aab6ed",haze:"#fff2ed",far:"#aca3c5",near:"#72587a",light:"#ffb7cf"},
-    {name:"네온 야경",wall:"#b397ea",seat:"#363562",sky:"#16153b",haze:"#9b59b6",far:"#503e89",near:"#202351",light:"#5bf7ee"}
+    {name:"한강의 아침",accent:"#d1e6e2",sky:"#56b8e9",haze:"#fbf4cb",far:"#74b2c9",near:"#397ca3",light:"#ffe392"},
+    {name:"비 내리는 도심",accent:"#9ab6d1",sky:"#394974",haze:"#b9d7df",far:"#617fa0",near:"#2c405f",light:"#ffd286"},
+    {name:"노을빛 철교",accent:"#f3b381",sky:"#ff835d",haze:"#ffe29a",far:"#dd8268",near:"#7a4055",light:"#ffeda9"},
+    {name:"벚꽃길",accent:"#ffe1e1",sky:"#aab6ed",haze:"#fff2ed",far:"#aca3c5",near:"#72587a",light:"#ffb7cf"},
+    {name:"네온 야경",accent:"#b397ea",sky:"#16153b",haze:"#9b59b6",far:"#503e89",near:"#202351",light:"#5bf7ee"}
   ];
   let week=[], intro=0;
   function shuffleWeek(){
@@ -524,35 +524,6 @@
       const x=random(W),y=210+random(218);
       stroke(x,y,x-3,y+random(12)+4,1.5,"#d3f5ff8c");
     }
-    const view=c.getImageData(0,205,W,230);
-    rect(0,205,W,230,t.near);
-
-    rect(0,435,W,175,t.near);
-    for(const x of [44,612]){
-      rect(x,205,550,388,t.wall,18);
-      rect(x+10,215,530,230,"#182938",13);
-      c.putImageData(view,0,205,x+15,15,520,211);
-      for(const y of [258,430]){
-        rect(x+16,y,518,94,t.seat,11);
-        rect(x+19,y+2,512,3,"#ffffff55");
-      }
-      for(let j=0;j<8;j++){
-        const u=x+23+j*70;
-        rect(u,216,3,17,"#293643");
-        c.strokeStyle="#fff6db";c.lineWidth=3;c.beginPath();c.arc(u+1,238,6,0,Math.PI*2);c.stroke();
-      }
-      rect(x+18,211,514,4,"#fffce4",2);
-      rect(x+13,525,524,59,"#18293833",10);
-      rect(x+22,575,506,3,t.seat);
-    }
-    rect(594,205,18,388,"#192532");
-    for(let i=0;i<4;i++)rect(596+4*i,210,2,376,"#56626a");
-    rect(1169,205,74,388,t.wall,12);
-    rect(1175,251,62,186,"#243446",8);
-    c.putImageData(view,0,205,1180,51,52,175);
-    rect(1204,209,4,380,"#172838");
-    rect(1171,470,70,6,t.seat);
-    for(const y of [249,335,437,523])rect(0,y,40,3,"#ffffff55");
     artCache.set(t,layer);
     return layer;
   }
@@ -562,9 +533,35 @@
     ctx.globalAlpha=Math.min(1,intro/.22);
     ctx.fillStyle="#0e182586";ctx.fillRect(0,76,W,534);
     ctx.fillStyle="#102434";roundRect(ctx,413,311,454,142,22);ctx.fill();
-    pill(558,330,164,27,"DAY  0"+(state.day+1)+"   /   05",t.wall,"#101827",14);
+    pill(558,330,164,27,"DAY  0"+(state.day+1)+"   /   05",t.accent,"#101827",14);
     text(dayNames[state.day]+"  ·  "+t.name,640,400,29,"#ffffff",800,"center");
     ctx.restore();
+  }
+  function drawCoach(coach) {
+    const x = 44 + coach * 568, y = 205, w = 550, h = 388;
+    ctx.fillStyle = "#253744"; roundRect(ctx, x, y, w, h, 20); ctx.fill();
+    ctx.strokeStyle = "rgba(213,232,222,.26)"; ctx.lineWidth = 1.2; roundRect(ctx, x, y, w, h, 20); ctx.stroke();
+    ctx.fillStyle = "#304651"; roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
+    ctx.fillStyle = "#a9c6bd"; ctx.globalAlpha = .65;
+    for (let j = 0; j < 7; j++) {
+      const wx = x + 28 + j * 71;
+      ctx.fillStyle = j % 2 ? "#314753" : "#3b5360"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
+      ctx.fillStyle = "rgba(207,228,213,.12)"; ctx.fillRect(wx + 4, y + 26, 52, 2);
+      ctx.fillStyle = j % 2 ? "#c6a379" : "#718c8a";
+      ctx.beginPath(); ctx.arc(wx + 18, y + 64, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(wx + 11, y + 72, 14, 9);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#1b2933"; roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
+    ctx.fillStyle = "rgba(221,238,229,.035)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
+    ctx.fillStyle = "#2d404b"; roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
+    ctx.fillStyle = "#4b5c61"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
+    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#7f929a", 700);
+    if (coach === 0) {
+      ctx.fillStyle = "#334853"; roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = "#334853"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+    }
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
   function portrait(k,x,y,scale,action=-1) {
@@ -672,8 +669,9 @@
   }
   function drawPassenger(i) {
     const b = seatBox(i), p = state.passengers[i], focused = i === state.focus;
-    const seatColor = week[state.day].seat;
-    ctx.fillStyle = focused ? "#132b34" : "#0c1b3130";
+    // One shared deep navy upholstery color keeps all seat rows consistent.
+    const seatColor = "#1b2a49";
+    ctx.fillStyle = focused ? "rgba(189,239,207,.19)" : "#3d525c";
     roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.fill();
     if (focused) {
       ctx.strokeStyle = "#c2f0d2"; ctx.lineWidth = 3; roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.stroke();
@@ -699,9 +697,24 @@
   function drawGameScene() {
     drawBg();
     const theme=week[state.day];
-    ctx.drawImage(backdrop(theme),0,0);
+    // Paint the scenery first. Both opaque coaches keep their original interior.
+    if (document.body.style.getPropertyValue("--outside") !== theme.near)
+      document.body.style.setProperty("--outside",theme.near);
+    const scene=backdrop(theme);
+    ctx.save();
+    const sky=ctx.createLinearGradient(0,76,0,610);
+    sky.addColorStop(0,theme.sky);
+    sky.addColorStop(.62,theme.sky);
+    sky.addColorStop(1,theme.near);
+    ctx.fillStyle=sky;
+    ctx.fillRect(0,76,W,534);
+    ctx.drawImage(scene,0,320,W,114,0,406,W,204);
+    ctx.fillStyle="#0c1b2d45";
+    ctx.fillRect(0,76,W,534);
+    ctx.restore();
+    drawCoach(0); drawCoach(1);
     drawHud(); drawStation();
-    pill(771,23,178,32,theme.name,theme.wall,"#111a29",16);
+    pill(771,23,178,32,theme.name,theme.accent,"#111a29",16);
     for (let i = 0; i < 28; i++) drawPassenger(i);
     drawPlayer();
     const p = selectedPassenger(), b = seatBox(state.focus);
@@ -771,7 +784,10 @@
     text(buttonText, 640, 509, 14, "#182a34", 800, "center");
   }
   function render() {
-    if (state.screen === "title") drawTitle();
+    if (state.screen === "title") {
+      document.body.style.removeProperty("--outside");
+      drawTitle();
+    }
     else if (state.screen === "play") { drawGameScene(); if(intro>0) dayCard(); }
     else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 "+role.verb+", 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
     else if (state.screen === "over") { drawGameScene(); drawOverlay(role.route+" 내내 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
