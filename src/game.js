@@ -4,6 +4,41 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
+  const musicTracks = { game: "HkbEoZ-5FqE", failure: "uAv9bZ2qGPc" };
+  let musicPlayer = null, requestedTrack = null, loadedTrack = null;
+  function switchMusic(track) {
+    requestedTrack = track;
+    if (!musicPlayer || !track) {
+      if (!track && musicPlayer) musicPlayer.stopVideo();
+      return;
+    }
+    if (loadedTrack === track && musicPlayer.getPlayerState() === YT.PlayerState.PLAYING) return;
+    loadedTrack = track;
+    musicPlayer.loadVideoById({ videoId: track });
+  }
+  window.onYouTubeIframeAPIReady = () => {
+    musicPlayer = new YT.Player("youtube-audio", {
+      width: "200", height: "200",
+      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0 },
+      events: { onReady: () => {
+        if (requestedTrack) switchMusic(requestedTrack);
+      },
+      onError: event => {
+        loadedTrack = null;
+        const detail = event.data === 153
+          ? "YouTube 재생 오류 153 · index.html을 run-game.bat으로 열어 주세요"
+          : `YouTube 재생 오류 ${event.data} · 영상 임베드 설정을 확인해 주세요`;
+        showToast(detail);
+      },
+      onAutoplayBlocked: () => {
+        showToast("브라우저가 음악 재생을 막았어요 · 게임 시작을 다시 눌러 주세요");
+      } }
+    });
+  };
+  const youtubeApi = document.createElement("script");
+  youtubeApi.src = "https://www.youtube.com/iframe_api";
+  youtubeApi.async = true;
+  document.head.appendChild(youtubeApi);
   const W = canvas.width, H = canvas.height;
   const stations = ["홍대입구", "강남", "신촌", "종로3가", "잠실"];
   const stationSigns = [
@@ -252,6 +287,7 @@
     state.lastTick = performance.now();
   }
   function startGame() {
+    switchMusic(musicTracks.game);
     state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
     newRound();
   }
@@ -268,6 +304,7 @@
       state.result = { kind: "day", points, passenger: p, station: stations[state.day] };
       if (state.day === 4) {
         state.screen = "clear";
+        switchMusic(null);
         if (state.score > state.savedBest) {
           state.savedBest = state.score;
           localStorage.setItem("sitBest", String(state.score));
@@ -283,6 +320,7 @@
     state.misses++; state.stop++;
     if (state.misses >= 3) {
       state.screen = "over";
+      switchMusic(musicTracks.failure);
       return;
     }
     showToast(`앗, 계속 타시네요 · 기회 ${3 - state.misses}번 남음`);
@@ -675,7 +713,7 @@
   });
   window.addEventListener("keydown", ev => {
     const key = ev.key.toLowerCase();
-    if (key==="escape") { state.screen="title"; return; }
+    if (key==="escape") { state.screen="title"; switchMusic(null); return; }
     if (state.screen==="title") {
       if (["arrowleft","a","1"].includes(key)) chooseRole(0);
       if (["arrowright","d","2"].includes(key)) chooseRole(1);
