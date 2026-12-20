@@ -459,6 +459,11 @@
     fillCar();
     transfer={old,reason,elapsed:0};
   }
+  function cuePose(u,real,side){
+    const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
+    const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
+    return {lift,turn:real?turn:turn*.25,lean:real?turn:0};
+  }
   function cueDuration(){return levels[state.day].seconds;}
   function cueAge(p){
     const elapsed=roundSeconds-state.timeLeft;
@@ -1066,14 +1071,11 @@
     const age=cueAge(p);
     if(age>=0 && age<cueDuration()){
       const u=age/cueDuration(), real=p.destination===currentStation.name;
-      const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
-      const side=b.col<3?-1:1;
-      const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
-      const lean=real?turn:0;
+      const {lift,turn,lean}=cuePose(u,real,b.col<3?-1:1);
       ctx.save();
       ctx.translate(b.x+28+5*lean,b.y+74-6*Math.abs(lean));
       ctx.rotate(.08*lean);
-      portrait(p.type.k,-28,-74,1,-1,0,lift,real?turn:turn*.25);
+      portrait(p.type.k,-28,-74,1,-1,0,lift,turn);
       ctx.restore();
     }else portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
@@ -1328,43 +1330,102 @@
     return i>=0&&i<3&&y>=617&&y<=675&&x-70-i*175<=164?i:-1;
   }
   function openBook(index=0){entry=index;state.screen="book";}
-  const instructions=[
-    ["전광판 중앙의 역을 확인하세요","그 역에서 내릴 승객을 찾으세요. 소지품을 살피고","화면 아래 통화 내용으로 목적지를 좁혀 보세요."],
-    ["승객을 고르고 Space를 한 번 누르세요","방향키 · WASD 또는 클릭으로 승객을 고릅니다.","일반 착석은 남은 기회당 100점, 순간 포착은 100점 추가!"],
-    ["경쟁 신호가 뜨면 Space를 연타하세요","일반 경쟁은 주 1회, 빌런과는 등장할 때마다 겨룹니다.","3초 뒤 내 비율이 50%를 넘어야 이깁니다."],
-    ["하루 3회, 기회를 모두 쓰면 게임 종료","오답 · 시간 초과 · 경쟁 패배 시 같은 칸에서 1회 차감.","2회 이상 남으면 1회를 써서 ‘다음 칸’으로 갈 수 있어요."]
-  ];
   function panel(x,y,w,h,r,color){
     ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();
   }
+  let guidePage=0;
+  const stops=["첫 탑승","하차 신호","자리 경쟁"];
+  function guideClick(x,y){
+    if(y>=39 && y<=107){
+      const i=Math.floor((x-342)/204);
+      if(i>=0 && i<stops.length)guidePage=i;
+    }
+    if(y<635||y>699)return;
+    if(x>=70&&x<=265){if(guidePage)guidePage--;else openBook();}
+    if(x>=284&&x<=484)practice();
+    if(x>=887&&x<=1210){
+      if(guidePage<2)guidePage++;
+      else startGame();
+    }
+  }
   function manual(){
-    const ink="#142e40", mint="#96efd0";
-    text("월요일부터 금요일까지 매일 자리를 잡으면 성공입니다.",320,76,19,"#c6dbdf",600);
-    panel(70,130,1140,112,18,"#24404e");
-    text("난이도 선택",96,166,22,mint,800);
-    text("직장인이 더 어렵습니다.",96,205,17,"#fff",600);
-    roles.forEach((r,i)=>{
-      const x=385+i*422;
-      panel(x-25,149,2,74,1,"#466473");
-      text(r.name,x,165,23,"#fff",800);
-      pill(x+88,149,82,31,r.difficulty,i?"#ffcc80":r.color,ink,16);
-      text("탐색 "+r.seconds+"초   ·   남은 "+r.hint+"초에 통화 힌트 공개",x,205,19,r.color,650);
+    const ink="#142d3e",green="#087459",mint="#aaf1cf",paper="#fffbeb",gold="#ffce78";
+    const t=reduceTrainMotion.matches?1.0:performance.now()/1000;
+    panel(367,70,408,6,3,"#628a8c");
+    stops.forEach((s,i)=>{
+      const x=349+i*204,active=i===guidePage;
+      panel(x-4,45,161,56,25,active?mint:"#28424f");
+      pill(x+8,56,34,34,"0"+(i+1),active?green:ink,active?"#fff":mint,15);
+      text(s,x+53,74,19,active?ink:"#eef6ef",800);
     });
-    panel(70,264,1140,332,18,"#eff5f2");
-    instructions.forEach(([title,a,b],i)=>{
-      const x=98+i%2*564,y=309+Math.floor(i/2)*161;
-      pill(x,y-17,34,34,String(i+1),"#126b60","#fff",18);
-      text(title,x+47,y,22,ink,850);
-      text(a,x,y+45,18,"#334e59",550);
-      text(b,x,y+76,18,"#334e59",550);
-    });
-    panel(96,429,1088,2,1,"#cedddc");
-    panel(634,290,2,280,1,"#cedddc");
-    panel(650,615,560,90,16,"#473832");
-    text("트릭 주의!  엉덩이를 들썩여도 짐만 들었다 놓으면 트릭!",672,643,19,"#ffdc91",800);
-    text("진짜는 몸도 문 쪽으로 기울여요. 주 후반엔 더 짧게 움직여요.",672,676,17,"#fff3dd",600);
-    pill(70,628,272,60,"승객 도감  →","#354f60",mint,20);
-    pill(358,628,272,60,"연습하기  →",mint,ink,20);
+    panel(70,132,1140,466,30,paper);
+    panel(70,132,423,466,30,"#20475a");
+    panel(455,132,38,466,0,"#20475a");
+    for(let i=0;i<23;i++)panel(491,145+i*20,4,10,2,"#afc6b9");
+    for(const y of [132,598])panel(479,y-14,28,28,14,"#1b252a");
+    const center=(s,y,size,c="#fff")=>text(s,282,y,size,c,800,"center");
+    const title=s=>text(s,560,210,35,ink,900);
+    function row(y,key,desc){
+      pill(558,y-22,150,44,key,"#d8efe3",green,18);
+      text(desc,732,y,20,ink,700);
+    }
+    function tip(s){
+      panel(558,483,586,1,0,"#cddace");
+      text(s,559,534,19,green,750);
+    }
+    if(guidePage===0){
+      pill(131,173,302,56,"②   종합운동장","#fffced",green,25);
+      panel(104,349,356,83,16,"#537bb2");
+      panel(104,420,356,24,10,"#81a8d2");
+      const pulse=.5-.5*Math.cos(t*3);
+      panel(224,269,116,182,18,mint);
+      panel(229,274,106,172,14,"#36615f");
+      [5,4,11].forEach((k,i)=>portrait(k,120+i*109,305-(i===1?pulse*9:0),1.87));
+      center("야구 방망이가 보이나요?",499,22,gold);
+      center("역 이름과 소지품을 연결해 보세요.",541,17);
+      title("이번 역, 누가 내릴까요?");
+      text("내릴 승객을 맞혀 월요일부터 금요일까지 매일 앉으세요.",559,261,22,ink,650);
+      row(342,"방향키 · WASD","승객 고르기  ·  마우스 클릭도 가능");
+      row(418,"Space 한 번","자리 잡기  ·  경쟁 신호가 뜨면 연타!");
+      tip("하루에 기회는 3번! 처음이라면 대학생 모드로 시작해 보세요.");
+    }else if(guidePage===1){
+      center("두 승객의 어깨를 보세요",194,23);
+      const u=(t%2.6)/1.8;
+      for(const [i,real] of [true,false].entries()){
+        const x=192+179*i;
+        panel(x-76,316,152,133,15,"#537bb2");
+        const {lift,turn,lean}=cuePose(u,real,1);
+        ctx.save();ctx.translate(x+12*lean,448-15*Math.abs(lean));ctx.rotate(.08*lean);
+        portrait(0,-70,-185,2.5,-1,0,lift,turn);ctx.restore();
+        pill(x-70,475,140,40,real?"하차 신호":"트릭",real?mint:gold,ink,20);
+        text(real?"몸도 기울여요":"짐만 들어요",x,546,17,"#fff",700,"center");
+      }
+      title("엉덩이를 들면 다 내릴까요?");
+      text("짐을 들고 문 쪽으로 몸까지 기울이면 하차 신호!",559,264,21,ink,700);
+      text("주 후반엔 동작이 짧아지고 트릭이 늘어납니다.",559,305,20,ink,550);
+      roles.forEach((r,i)=>row(367+i*67,r.name+" · "+r.difficulty,"탐색 "+r.seconds+"초   /   남은 "+r.hint+"초에 통화 힌트"));
+      tip("하차 동작 중이나 끝난 뒤 0.75초 안에 맞히면 100점 추가!");
+    }else{
+      center("빈자리 쟁탈전",193,25,gold);
+      portrait(role.avatar,116,241,2.1,-1,0,0,0,null,true);
+      portrait(2,332,241,2.1);
+      center("VS",314,29);
+      const share=reduceTrainMotion.matches?61:Math.round(48+16*(1-Math.cos(t*3))/2);
+      panel(124,431,316,23,11,"#ff957a");panel(124,431,316*share/100,23,11,mint);
+      panel(280,423,4,39,2,"#fff");
+      center("나  "+share+"%     ·     상대  "+(100-share)+"%",494,21);
+      center("3초 뒤 내 비율이 50%를 넘으면 승리!",544,19,mint);
+      title("신호가 뜨면 Space 연타!");
+      text("일반 경쟁은 주 1회, 빌런과는 등장할 때마다 겨뤄요.",559,263,20,ink,650);
+      row(327,"기회 −1","오답 · 시간 초과 · 경쟁 패배");
+      row(390,"다음 칸","기회가 2회 이상이면 1회를 써서 이동");
+      row(453,"착석 점수","남은 기회당 100점  ·  빌런 승리는 100점");
+      tip("기회를 다 쓰면 게임 종료! 다음 날엔 다시 3회로 시작해요.");
+    }
+    pill(70,635,195,64,guidePage?"←  이전 장":"승객 도감","#314957","#fff",20);
+    pill(284,635,200,64,"연습하기","#314957","#fff",20);
+    text("←  →   장 넘기기     "+(guidePage+1)+" / 3",675,668,18,"#c3d6dc",650,"center");
+    pill(887,635,323,64,guidePage<2?"다음 장   ·   "+stops[guidePage+1]+"  →":role.name+" 모드 시작  →",mint,ink,21);
   }
   function drawInfo(){
     drawBg();
@@ -1722,15 +1783,12 @@
       if(x>=1020&&x<=1210&&y>=48&&y<=96)home();
       else if(state.screen==="book"){
         const i=cardIndex(x,y);if(i>=0)entry=i;
-      }else if(y>=628&&y<=688){
-        if(x>=70&&x<=342)openBook();
-        if(x>=358&&x<=630)practice();
-      }
+      }else guideClick(x,y);
       return;
     }
     if(state.screen==="title"){
       const menu=menuIndex(x,y);
-      if(menu===0){state.screen="guide";return;}
+      if(menu===0){guidePage=0;state.screen="guide";return;}
       if(menu===1){openBook();return;}
       if(menu===2){practice();return;}
     }
@@ -1767,7 +1825,13 @@
     if(key==="enter" && ev.target.closest?.(".brand"))return;
     if(key===" ")ev.preventDefault();
     if (key==="escape") { home();return; }
-    if(state.screen==="guide")return;
+    if(state.screen==="guide"){
+      if(key==="arrowright"||key==="arrowleft"){
+        ev.preventDefault();
+        if(!ev.repeat)guidePage=clamp(guidePage+(key==="arrowright"?1:-1),0,stops.length-1);
+      }
+      return;
+    }
     if(state.screen==="book"){
       if(key==="arrowleft"||key==="arrowright"){
         ev.preventDefault();
