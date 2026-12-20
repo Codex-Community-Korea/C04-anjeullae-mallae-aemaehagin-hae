@@ -170,6 +170,10 @@
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
   const daySeconds = [10, 9, 8, 7, 6];
+  const successArt = new Image();
+  successArt.src = "assets/commute-success.png";
+  const failureArt = new Image();
+  failureArt.src = "assets/commute-fail.png";
 
   const roles = [
     {name:"대학생", route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
@@ -596,19 +600,31 @@
     text("방향키 / WASD 이동     ENTER / E 자리 잡기", 285, 682, 11, "#c0cbc6", 500);
     text("\uC5ED마다 \uAE30\uD68C 3\uBC88", 1202, 701, 10, "#687e87", 600, "right");
   }
+  function drawIllustration(image, x, y, w, h) {
+    ctx.fillStyle = "#111c26"; roundRect(ctx, x, y, w, h, 14); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.clip();
+    if (image.complete && image.naturalWidth > 0) {
+      const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
+      const dw = image.naturalWidth * scale, dh = image.naturalHeight * scale;
+      ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(213,235,221,.22)"; ctx.lineWidth = 1;
+    roundRect(ctx, x, y, w, h, 14); ctx.stroke();
+  }
   function drawOverlay(title, subtitle, buttonText, color = "#c1efce", secondary = "") {
-    ctx.fillStyle = "rgba(7,12,19,.75)"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#1c2b38"; roundRect(ctx, 390, 205, 500, 350, 21); ctx.fill();
-    ctx.strokeStyle = "rgba(213,235,221,.2)"; ctx.lineWidth = 1; roundRect(ctx, 390, 205, 500, 350, 21); ctx.stroke();
-    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(640, 270, 23, 0, Math.PI * 2); ctx.fill();
-    text(state.screen === "clear" ? "✓" : "!", 640, 271, 19, "#1a2b36", 900, "center");
-    text(title, 640, 324, 28, "#f1f2ec", 800, "center");
-    text(subtitle, 640, 369, 13, "#aebfba", 500, "center");
-    text(`최종 점수  ${String(state.score).padStart(4, "0")}`, 640, 426, 13, "#d3ebd9", 750, "center");
-    if (secondary) text(secondary, 640, 453, 11, "#879ca3", 500, "center");
-    ctx.fillStyle = color; roundRect(ctx, 528, 485, 224, 48, 11); ctx.fill();
-    text("ESC  ·  역할 다시 선택",640,550,13,"#ccdddf",600,"center");
-    text(buttonText, 640, 509, 14, "#182a34", 800, "center");
+    ctx.fillStyle = "rgba(7,12,19,.78)"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#1c2b38"; roundRect(ctx, 355, 110, 570, 540, 22); ctx.fill();
+    ctx.strokeStyle = "rgba(213,235,221,.22)"; ctx.lineWidth = 1; roundRect(ctx, 355, 110, 570, 540, 22); ctx.stroke();
+    drawIllustration(state.screen === "clear" ? successArt : failureArt, 405, 142, 470, 245);
+    text(title, 640, 420, 28, "#f1f2ec", 800, "center");
+    text(subtitle, 640, 456, 13, "#aebfba", 500, "center");
+    text(`${String(state.score).padStart(4, "0")}  \u00b7  \uCD5C\uC885 \uC810\uC218`, 640, 495, 14, color, 750, "center");
+    if (secondary) text(secondary, 640, 523, 11, "#879ca3", 500, "center");
+    ctx.fillStyle = color; roundRect(ctx, 528, 565, 224, 48, 11); ctx.fill();
+    text(buttonText, 640, 589, 14, "#182a34", 800, "center");
+    text("ESC  \u00b7  \uC5ED\uD560 \uB2E4\uC2DC \uC120\uD0DD", 640, 632, 10, "#879ca3", 500, "center");
   }
   function render() {
     if (state.screen === "title") drawTitle();
@@ -642,7 +658,7 @@
       return;
     }
     if (state.screen === "clear" || state.screen === "over") {
-      if (x > 500 && x < 780 && y > 470 && y < 550) startGame();
+      if (x > 510 && x < 770 && y > 550 && y < 625) startGame();
       return;
     }
     if (state.screen === "play") {
