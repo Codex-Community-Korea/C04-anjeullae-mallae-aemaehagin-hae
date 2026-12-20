@@ -12,7 +12,7 @@
   bgm.volume = 0.52;
   successSound.volume = 0.82;
   failureSound.volume = 0.82;
-  seatTakenSound.volume = 0.1;
+  seatTakenSound.volume = 0.5;
   for (const audio of [bgm, successSound, failureSound, seatTakenSound]) audio.preload = "auto";
   function playAudio(audio) {
     audio.currentTime = 0;
