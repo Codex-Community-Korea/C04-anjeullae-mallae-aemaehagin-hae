@@ -539,28 +539,28 @@
   }
   function drawCoach(coach) {
     const x = 44 + coach * 568, y = 205, w = 550, h = 388;
-    ctx.fillStyle = "#253744"; roundRect(ctx, x, y, w, h, 20); ctx.fill();
+    ctx.fillStyle = "#b5c9d0"; roundRect(ctx, x, y, w, h, 20); ctx.fill();
     ctx.strokeStyle = "rgba(213,232,222,.26)"; ctx.lineWidth = 1.2; roundRect(ctx, x, y, w, h, 20); ctx.stroke();
-    ctx.fillStyle = "#304651"; roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
+    ctx.fillStyle = "#91acb8"; roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
     ctx.fillStyle = "#a9c6bd"; ctx.globalAlpha = .65;
     for (let j = 0; j < 7; j++) {
       const wx = x + 28 + j * 71;
-      ctx.fillStyle = j % 2 ? "#314753" : "#3b5360"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
+      ctx.fillStyle = j % 2 ? "#506f81" : "#56798b"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
       ctx.fillStyle = "rgba(207,228,213,.12)"; ctx.fillRect(wx + 4, y + 26, 52, 2);
       ctx.fillStyle = j % 2 ? "#c6a379" : "#718c8a";
       ctx.beginPath(); ctx.arc(wx + 18, y + 64, 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(wx + 11, y + 72, 14, 9);
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#1b2933"; roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
-    ctx.fillStyle = "rgba(221,238,229,.035)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
-    ctx.fillStyle = "#2d404b"; roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
-    ctx.fillStyle = "#4b5c61"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
-    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#7f929a", 700);
+    ctx.fillStyle = "#7893a1"; roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
+    ctx.fillStyle = "rgba(221,238,229,.16)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
+    ctx.fillStyle = "#839fab"; roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
+    ctx.fillStyle = "#aec4ca"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
+    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#203947", 700);
     if (coach === 0) {
-      ctx.fillStyle = "#334853"; roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
+      ctx.fillStyle = "#607d8b"; roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
     } else {
-      ctx.fillStyle = "#334853"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+      ctx.fillStyle = "#607d8b"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
     }
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
