@@ -362,7 +362,8 @@
     for(let i=0;i<level.hints+level.fakes;i++){
       const rider=i<level.hints?targets[(first+i)%targets.length]:decoys.splice(rand(decoys.length),1)[0];
       const slot=slots.splice(rand(slots.length),1)[0];
-      (rider.cues??=[]).push(1.2+slot*gap+Math.random()*.4);
+      // Sample once per gesture, independently of the rider's destination.
+      (rider.cues??=[]).push({at:1.2+slot*gap+Math.random()*.4, rises:Math.random()<.5});
       if(rider.changeAt!==3){
         rider.action=2;
         delete rider.nextAction;
@@ -459,17 +460,19 @@
     fillCar();
     transfer={old,reason,elapsed:0};
   }
-  function cuePose(u,real,side){
-    const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
+  function cuePose(u,rises,side){
+    const lift=ease(u/.26)*(1-ease((u-.69)/.24));
     const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
-    return {lift,turn:real?turn:turn*.25,lean:real?turn:0};
+    return {lift,turn,lean:rises?turn:0};
   }
   function cueDuration(){return levels[state.day].seconds;}
-  function cueAge(p){
+  function latestCue(p){
     const elapsed=roundSeconds-state.timeLeft;
-    let latest=-1;
-    for(const at of p.cues||[])if(at<=elapsed && at>latest)latest=at;
-    return latest<0?-1:elapsed-latest;
+    let latest=null;
+    for(const cue of p.cues||[]){
+      if(cue.at<=elapsed && (!latest || cue.at>latest.at))latest=cue;
+    }
+    return latest && {age:elapsed-latest.at,rises:latest.rises};
   }
   function attemptSeat(lost=false) {
     if (state.screen !== "play" || intro>0) return;
@@ -481,7 +484,7 @@
     if (!p.taken && (p.vacated || p.destination === currentStation.name)) {
       if(!p.vacated && state.day===raceDay){startDuel();return;}
       playSeatSound();
-      const age=cueAge(p);
+      const age=latestCue(p)?.age ?? -1;
       const caught=!p.vacated && age>=0 && age<=cueDuration()+.75;
       const points=p.vacated?100:300-state.misses*100+(caught?100:0);
       state.score += points;
@@ -1068,10 +1071,9 @@
       }
       return;
     }
-    const age=cueAge(p);
-    if(age>=0 && age<cueDuration()){
-      const u=age/cueDuration(), real=p.destination===currentStation.name;
-      const {lift,turn,lean}=cuePose(u,real,b.col<3?-1:1);
+    const cue=latestCue(p);
+    if(cue && cue.age<cueDuration()){
+      const {lift,turn,lean}=cuePose(cue.age/cueDuration(),cue.rises,b.col<3?-1:1);
       ctx.save();
       ctx.translate(b.x+28+5*lean,b.y+74-6*Math.abs(lean));
       ctx.rotate(.08*lean);
@@ -1247,7 +1249,7 @@
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
      get hint(){return "실전 탐색 시간은 "+roundSeconds+"초야. 졸다가 문 쪽을 보는 승객을 찾아봐."},
      cards:[[5,3],[8,0],[0,3]], answer:2,
-     why:"회사원이 졸다 깨서 문을 봤어. 실전에서는 다시 잠드는 승객도 있으니 다른 단서도 살펴봐."}
+     why:"이번엔 회사원이 내렸어. 실전에서는 똑같이 움직여도 계속 타는 사람이 있어."}
   ];
   let lesson;
   function practice(step=0){
@@ -1389,20 +1391,20 @@
       row(418,"Space 한 번","자리 잡기  ·  경쟁 신호가 뜨면 연타!");
       tip("하루에 기회는 3번! 처음이라면 대학생 모드로 시작해 보세요.");
     }else if(guidePage===1){
-      center("두 승객의 어깨를 보세요",194,23);
+      center("같은 동작, 다른 목적지",194,23);
       const u=(t%2.6)/1.8;
       for(const [i,real] of [true,false].entries()){
         const x=192+179*i;
         panel(x-76,316,152,133,15,"#537bb2");
-        const {lift,turn,lean}=cuePose(u,real,1);
+        const {lift,turn,lean}=cuePose(u,Math.floor(t/2.6)%2===0,1);
         ctx.save();ctx.translate(x+12*lean,448-15*Math.abs(lean));ctx.rotate(.08*lean);
         portrait(0,-70,-185,2.5,-1,0,lift,turn);ctx.restore();
         pill(x-70,475,140,40,real?"하차 신호":"트릭",real?mint:gold,ink,20);
-        text(real?"몸도 기울여요":"짐만 들어요",x,546,17,"#fff",700,"center");
+        text(real?"이번 역 하차":"계속 탑승",x,546,17,"#fff",700,"center");
       }
       title("엉덩이를 들면 다 내릴까요?");
-      text("짐을 들고 문 쪽으로 몸까지 기울이면 하차 신호!",559,264,21,ink,700);
-      text("주 후반엔 동작이 짧아지고 트릭이 늘어납니다.",559,305,20,ink,550);
+      text("내리지 않는 승객도 엉덩이를 들 수 있어요.",559,264,21,ink,700);
+      text("역 이름과 소지품, 통화 내용을 함께 확인하세요.",559,305,20,ink,550);
       roles.forEach((r,i)=>row(367+i*67,r.name+" · "+r.difficulty,"탐색 "+r.seconds+"초   /   남은 "+r.hint+"초에 통화 힌트"));
       tip("하차 동작 중이나 끝난 뒤 0.75초 안에 맞히면 100점 추가!");
     }else{
