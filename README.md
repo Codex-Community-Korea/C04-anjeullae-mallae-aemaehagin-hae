@@ -25,4 +25,4 @@
 
 ## 구현
 
-정적 HTML, CSS, Canvas 2D, JavaScript로 만들었습니다. 캐릭터와 객차 그래픽은 코드로 그리고, 음원은 `assets` 폴더에서 재생합니다. 풍년은 게임 BGM, `seat-taken.m4a`는 역별 자리 경쟁 승리음, `commute-success.mp3`는 주간 전체 성공음, `commute-fail.mp3`는 게임 오버음입니다. 외부 음악 플레이어, 서버, 설치 과정이 필요 없습니다.
+정적 HTML, CSS, Canvas 2D, JavaScript로 만들었습니다. 캐릭터와 객차 그래픽은 코드로 그리고, 음원은 `assets` 폴더에서 재생합니다. 풍년은 게임 BGM, `seat-taken.mp3`는 역별 자리 경쟁 승리음, `commute-success.mp3`는 주간 전체 성공음, `commute-fail.mp3`는 게임 오버음입니다. 외부 음악 플레이어, 서버, 설치 과정이 필요 없습니다.

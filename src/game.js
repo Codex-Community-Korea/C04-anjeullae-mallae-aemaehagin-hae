@@ -7,7 +7,7 @@
   const bgm = new Audio("assets/commute-bgm.mp3");
   const successSound = new Audio("assets/commute-success.mp3");
   const failureSound = new Audio("assets/commute-fail.mp3");
-  const seatTakenSound = new Audio("assets/seat-taken.m4a");
+  const seatTakenSound = new Audio("assets/seat-taken.mp3");
   bgm.loop = true;
   bgm.volume = 0.52;
   successSound.volume = 0.82;
