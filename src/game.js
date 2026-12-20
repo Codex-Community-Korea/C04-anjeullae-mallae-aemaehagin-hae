@@ -312,7 +312,7 @@
     roundSeconds=baseSeconds+(state.event==="delay"?2:0);
     fillCar();
     commotion=null;
-    villain=villains.find(v=>v.day===state.day);
+    villain=villainSchedule.get(state.day);
     sceneAge=0;
     if(villain){
       // Leave the deduction clues and all genuine departures intact.
@@ -371,6 +371,14 @@
     state.lastTick = performance.now();
   }
   function startGame() {
+    villainSchedule.clear();
+    const availableDays=[1,2,3];
+    for(const guest of villains){
+      if(Math.random()<0.5){
+        const [day]=availableDays.splice(rand(availableDays.length),1);
+        villainSchedule.set(day,guest);
+      }
+    }
     switchMusic("ride");
     shuffleWeek(); intro=0; raceDay=rand(dayNames.length);
     eventDays=[null,null,"delay","crowd",null];
@@ -387,11 +395,12 @@
   let duel=null, raceDay=-1, spaceUnlock=0;
   const raceMs=3000;
   const specialIndex=passengerTypes.length;
+  const villainSchedule=new Map();
   const villains=[
-    {day:2,label:"파란 모자 소동꾼",race:true,draw:drawVillain,
-      details:[[0,"등장","수요일 · 통로에 계속 서 있어요"],[1,"행동","단소로 주변 승객을 놀라게 해요"],[2,"공략","빈자리 클릭 → 준비 후 Space 연타!"]]},
-    {day:3,label:"시선 강탈자",race:false,draw:drawPerformer,
-      details:[[0,"등장","목요일 · 칸을 옮길 때까지 머물러요"],[1,"행동","큰 목소리와 몸짓으로 시선을 끌어요"],[2,"공략","빈자리를 클릭하면 경쟁 없이 착석!"]]}
+    {label:"단소 빌런",race:true,draw:drawVillain,
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","단소로 주변 승객을 놀라게 해요"],[2,"공략","빈자리 클릭 → 준비 후 Space 연타!"]]},
+    {label:"댄싱 머신",race:false,draw:drawPerformer,
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","춤으로 주변 승객의 시선을 끌어요"],[2,"공략","빈자리를 클릭하면 경쟁 없이 착석!"]]}
   ];
   let commotion=null, villain=null, sceneAge=0;
   const vacant=()=>commotion!==null && sceneAge>=2 && !commotion.taken && !commotion.vacated;
@@ -1287,7 +1296,7 @@
     ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
     ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 기울이면 하차 신호! 주 후반엔 더 드물어.","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
     ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","자리 경쟁과 빌런","주 1회 첫 정답은 Space 연타! 빌런 빈자리는 클릭 또는 B.","수요일엔 3초간 연타로 경쟁하고 목요일엔 바로 앉아."],
+    ["04","자리 경쟁과 빌런","주 1회 첫 정답은 Space 연타! 빌런 빈자리는 클릭 또는 B.","단소 빌런은 3초간 연타로 경쟁하고 댄싱 머신은 바로 앉아."],
     ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
     ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
   ];
