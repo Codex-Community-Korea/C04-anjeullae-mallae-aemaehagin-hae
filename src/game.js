@@ -278,20 +278,12 @@
     c.beginPath(); c.roundRect(x, y, w, h, r);
   };
 
-  function seatBox(i) {
-    const coach = Math.floor(i / 14), within = i % 14;
-    const row = Math.floor(within / 7), col = within % 7;
-    return { coach, row, col, x: 74 + coach * 568 + col * 70, y: row === 0 ? 267 : 439, w: 56, h: 78 };
+  const seatCount=14, seatScale=1.24;
+  function seatBox(i){
+    const row=Math.floor(i/7), col=i%7;
+    return {row,col,x:612+(col-3)*152,y:row?439:267,w:56,h:78};
   }
-  function nearestFocus(px, py) {
-    let best = 0, d = Infinity;
-    for (let i = 0; i < 28; i++) {
-      const b = seatBox(i), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-      const nd = (px - cx) ** 2 + (py - cy) ** 2;
-      if (nd < d) { d = nd; best = i; }
-    }
-    return best;
-  }
+
   function showToast(text) {
     toast.textContent = text; toast.classList.add("show");
     clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove("show"), 1250);
@@ -332,12 +324,12 @@
     const targetStation = currentStation.name;
     // Keep early rounds approachable even at less common destinations.
     const eligible = passengerTypes.filter(t => t.destinations.includes(targetStation));
-    const seats = Array.from({length:28}, (_,i) => i);
+    const seats = Array.from({length:seatCount}, (_,i) => i);
     const reserved = new Set();
-    for (let j=0; j<[4,3,3,2,2][state.day]+(state.event==="crowd"?3:0); j++) {
+    for (let j=0; j<[3,3,2,2,2][state.day]+(state.event==="crowd"?2:0); j++) {
       reserved.add(seats.splice(rand(seats.length),1)[0]);
     }
-    state.passengers = Array.from({ length: 28 }, (_, i) => {
+    state.passengers = Array.from({ length: seatCount }, (_, i) => {
       const type = pick(reserved.has(i) ? eligible : passengerTypes);
       const destination = reserved.has(i) ? targetStation : pick(type.destinations);
       const isTarget = destination === targetStation;
@@ -350,14 +342,14 @@
     // Stagger transitions, preserving the sampled final clue and destination.
     for (const p of state.passengers) {
       p.changed = -1;
-      if (Math.random() < .4) {
+      if (Math.random() < .62) {
         p.nextAction = p.action;
         p.action = p.action < 2 ? pick([2,3]) : (p.action===2 ? 3 : 2);
-        p.changeAt = state.timeLeft * (.42 + Math.random()*.36);
+        p.changeAt = state.timeLeft * (.35 + Math.random()*.48);
       }
     }
     assignSpecials();
-    state.focus = rand(28);
+    state.focus = rand(seatCount);
     state.lastTick = performance.now();
   }
   function startGame() {
@@ -374,7 +366,7 @@
   }
   function selectedPassenger() { return state.passengers[state.focus]; }
 
-  let duel=null, contested=false;
+  let duel=null, contested=false, spaceUnlock=0;
   const raceMs=3000;
   let surpriseAt=-1;
   const levels=[
@@ -399,6 +391,7 @@
     const won=duel.share>50;
     duel=null;
     state.lastTick=now;
+    spaceUnlock=now+450;
     attemptSeat(!won);
   }
   function attemptSeat(lost=false) {
@@ -440,14 +433,7 @@
   function moveFocus(dx, dy) {
     if (state.screen !== "play" || intro>0) return;
     const b = seatBox(state.focus);
-    let coach = b.coach, row = b.row, col = b.col;
-    if (dx) {
-      col += dx;
-      if (col < 0) { coach = Math.max(0, coach - 1); col = 6; }
-      if (col > 6) { coach = Math.min(1, coach + 1); col = 0; }
-    }
-    if (dy) row = clamp(row + dy, 0, 1);
-    state.focus = coach * 14 + row * 7 + col;
+    state.focus=clamp(b.row+dy,0,1)*7+(b.col+dx+7)%7;
   }
 
   function drawBg() {
@@ -702,8 +688,8 @@
     ctx.restore();
     pill(535,650,210,36,"ENTER   건너뛰기","#243a47","#f2f7f8",15);
   }
-  function drawCoach(coach) {
-    const x = 44 + coach * 568, y = 205, w = 550, h = 388;
+  function drawCoach() {
+    const x = 82, y = 205, w = 1116, h = 388;
     function shade(top, height, colors) {
       const gradient=ctx.createLinearGradient(0,top,0,top+height);
       colors.forEach((color,i)=>gradient.addColorStop(i/(colors.length-1),color));
@@ -719,9 +705,9 @@
     ctx.fillStyle = shade(y+12,84,["#7793a0","#abc3cb"]); roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
     ctx.fillStyle = "#a9c6bd"; ctx.globalAlpha = .65;
     for (let j = 0; j < 7; j++) {
-      const wx = x + 28 + j * 71;
-      ctx.fillStyle = j % 2 ? "#506f81" : "#56798b"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
-      ctx.fillStyle = "rgba(207,228,213,.12)"; ctx.fillRect(wx + 4, y + 26, 52, 2);
+      const wx = seatBox(j).x-36;
+      ctx.fillStyle = j % 2 ? "#506f81" : "#56798b"; roundRect(ctx, wx, y + 22, 128, 60, 6); ctx.fill();
+      ctx.fillStyle = "rgba(207,228,213,.12)"; ctx.fillRect(wx + 4, y + 26, 120, 2);
       ctx.fillStyle = j % 2 ? "#c6a379" : "#718c8a";
       ctx.beginPath(); ctx.arc(wx + 18, y + 64, 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(wx + 11, y + 72, 14, 9);
@@ -731,11 +717,9 @@
     ctx.fillStyle = "rgba(221,238,229,.16)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
     ctx.fillStyle = shade(y+274,100,["#607d8d","#91aab6","#7e98a6"]); roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
     ctx.fillStyle = "#aec4ca"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
-    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#203947", 700);
-    if (coach === 0) {
-      ctx.fillStyle = shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]); roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
-    } else {
-      ctx.fillStyle = shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]); roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+    for(const edge of [x-3,x+w-17]){
+      ctx.fillStyle=shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]);
+      roundRect(ctx,edge,y+150,20,93,7); ctx.fill();
     }
     // Apply ambient light before painting seats, characters and thoughts.
     ctx.save();
@@ -745,7 +729,7 @@
     ctx.restore();
     ctx.strokeStyle=shade(y,h,["#ffffffbb","#ffffff36","#142c4555"]);
     ctx.lineWidth=2; roundRect(ctx,x+1,y+1,w-2,h-2,19); ctx.stroke();
-    for(let i=coach*14;i<coach*14+14;i++){
+    for(let i=0;i<seatCount;i++){
       const b=seatBox(i);
       ctx.fillStyle=shade(b.y+b.h+3,8,["#10233145","#10233100"]);
       roundRect(ctx,b.x-2,b.y+b.h+3,b.w+4,8,4);ctx.fill();
@@ -817,8 +801,16 @@
     const dir = b.row ? -1 : 1;
     const phase = (roundSeconds-state.timeLeft)*3+p.id;
     ctx.save();
-    ctx.translate(b.x+28,b.y+(b.row?110:-32));
-    const pop = 1 + (age>=0 && age<.4 ? .12*Math.sin(age*7.854) : 0);
+    ctx.translate(b.x+28,b.y+(b.row?100:(state.screen==="practice"?-32:-22)));
+    const pulse=age>=0 && age<.75 ? Math.sin(Math.PI*age/.75) : 0;
+    const pop=1+.14*pulse;
+    if(pulse>0){
+      ctx.strokeStyle="#ffdc85";
+      ctx.globalAlpha=pulse;
+      ctx.lineWidth=3;
+      roundRect(ctx,-34,-15,68,30,15);ctx.stroke();
+      ctx.globalAlpha=1;
+    }
     ctx.scale(pop,pop);
     function circle(x,y,r,c){
       ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -877,7 +869,7 @@
     if(focused && (duel || intro>closed || state.screen==="clear"))return;
     portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
-      pill(b.x-2,b.y+(b.row?92:-45),60,26,"통화 중","#ffce70","#152839",14);
+      pill(b.x-2,b.y+(b.row?87:-35),60,26,"통화 중","#ffce70","#152839",14);
     }else thought(b,p,focused);
   }
   function drawDeparture(){
@@ -886,13 +878,13 @@
     const elapsed=duel?(performance.now()-duel.start+readyMs)/1000:duration+1-intro;
     const stand=ease(elapsed/.24), aisle=ease((elapsed-.22)/.32);
     const walk=ease((elapsed-.48)/.65), step=Math.sin(6*Math.PI*walk);
-    const door=b.coach*568+(b.col<3?32:570);
+    const door=b.col<3?58:1166;
     const x=b.x+(door-b.x)*walk;
     const y=b.y-12*stand+(364-b.y)*aisle-3*Math.abs(step);
     if(walk<1){
       ctx.save();
       ctx.globalAlpha=1-ease((walk-.72)/.28);
-      portrait(p.type.k,x,y,1-.23*aisle,-1,step*4);
+      portrait(p.type.k,x-7*(1-aisle),y-9*(1-aisle),seatScale-.47*aisle,-1,step*4);
       ctx.restore();
     }
     if(duel && aisle===1)pill(b.x-2,b.y+27,60,24,"빈자리","#ffdf84","#132735",14);
@@ -919,7 +911,7 @@
   function drawPlayer(rival=false) {
     const b = seatBox(state.focus);
     const rivalSit=rival && duel.share<=50?ease((performance.now()-duel.start-raceMs)/650):0;
-    const px=b.x+b.w/2+(rival?(b.col===6?-53:53)*(1-rivalSit):0), start=b.row===0?b.y+123:b.y-34;
+    const px=b.x+b.w/2+(rival?(b.col===6?-53:53)*(1-rivalSit):0), start=398;
     const elapsed=duration-intro;
     const sit=rival?rivalSit:state.screen==="clear"?1:intro>closed?ease(elapsed/.52):0;
     const py=start+(b.y+30-start)*sit-(duel?(rival?Math.abs(Math.sin(performance.now()/115))*5:performance.now()-duel.last<95?6:0):0);
@@ -954,7 +946,7 @@
   function drawGameScene() {
     drawBg();
     const theme=week[state.day];
-    // Paint the scenery first. Both opaque coaches keep their original interior.
+    // Paint the scenery first.
     if (document.body.style.getPropertyValue("--outside") !== theme.near)
       document.body.style.setProperty("--outside",theme.near);
     const scene=backdrop(theme);
@@ -969,14 +961,22 @@
     ctx.fillStyle="#0c1b2d45";
     ctx.fillRect(0,76,W,534);
     ctx.restore();
-    drawCoach(0); drawCoach(1);
+    drawCoach();
     drawHud(); drawStation();
     pill(771,23,178,32,theme.name,theme.accent,"#111a29",16);
-    for (let i = 0; i < 28; i++) drawPassenger(i);
+    for(const rider of state.passengers){
+      const b=seatBox(rider.id), x=b.x+28, y=b.y+39;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(seatScale,seatScale);
+      ctx.translate(-x,-y);
+      drawPassenger(rider.id);
+      ctx.restore();
+    }
     for(const rider of state.passengers){
       if(!rider.missed) continue;
       const seat=seatBox(rider.id);
-      pill(seat.x+37,seat.y-4,22,22,"×","#a22e38","#fff",18);
+      pill(seat.x+52,seat.y-12,22,22,"×","#a22e38","#fff",18);
     }
     if(duel || intro>closed)drawDeparture();
     drawPlayer();
@@ -987,16 +987,16 @@
     pill(56, 648, 130, 25, "\uBC29\uD5A5\uD0A4 / WASD", "#405762", "#e3ece6", 9);
     text("\uC2B9\uAC1D \uC120\uD0DD", 198, 661, 11, "#c0cbc6", 600);
     if(!contested) text("경쟁 시 SPACE 연타",264,695,14,"#ffdf84",700);
-    pill(56, 683, 94, 24, "ENTER / E", "#c2ebce", "#172631", 9);
+    pill(56, 683, 94, 24, "SPACE", "#c2ebce", "#172631", 9);
     text("\uC790\uB9AC \uC7A1\uAE30", 164, 695, 11, "#c0cbc6", 600);
     ctx.fillStyle = "rgba(10,17,25,.9)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.fill();
     ctx.strokeStyle = "rgba(198,224,209,.14)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.stroke();
     text("\uC120\uD0DD\uD55C \uC2B9\uAC1D", 454, 632, 11, "#8fa3ad", 650);
-    text(`${b.coach + 1}\uD638\uCC28 \u00b7 ${b.row === 0 ? "\uCC3D\uAC00" : "\uD1B5\uB85C"} ${b.col + 1}\uBC88`, 1222, 632, 11, "#9aadb3", 550, "right");
+    text(`${b.row === 0 ? "\uCC3D\uAC00" : "\uD1B5\uB85C"} ${b.col + 1}\uBC88`, 1222, 632, 11, "#9aadb3", 550, "right");
     if (state.timeLeft <= hintSeconds && !caller.taken) {
       pill(846,650,98,30,"통화 중","#ffce70","#152839",15);
       const seat=seatBox(caller.id);
-      text((seat.coach+1)+"호차  "+(seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
+      text((seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
       text("“"+caller.line+"”",846,700,19,"#fff3d8",700);
     } else {
       text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 5초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
@@ -1068,7 +1068,7 @@
     const tip=lesson.step===1?"“신촌에서 만나자. 곧 도착해!”":"말풍선은 행동 단서야. 소지품과 함께 판단해 봐.";
     text(lesson.feedback||tip,640,579,19,lesson.done?mint:"#ffdb96",650,"center");
     pill(440,619,400,61,lesson.done?(lesson.step===2?"실전 시작   ↵":"다음 연습   →"):"자리 잡기   ↵",mint,"#162934",21);
-    text("← →  또는 클릭으로 선택     ·     Enter / E 로 확인",640,713,16,muted,600,"center");
+    text("← →  또는 클릭으로 선택     ·     SPACE 로 확인",640,713,16,muted,600,"center");
   }
   function selectLesson(i){
     if(!lesson.done){lesson.focus=(i+3)%3;lesson.feedback="";}
@@ -1097,7 +1097,7 @@
     text(role.line, 71, 329, 17, "#c5d1ce", 500);
     text("누가 다음 역에서 내릴지 맞혀보세요.", 71, 357, 17, "#c5d1ce", 500);
     text("오늘의 주인공",70,395,14,"#d2e0df",700);
-    text("← → 선택    ·    ENTER 시작",584,395,13,"#adc1c7",600,"right");
+    text("← → 선택    ·    SPACE 시작",584,395,13,"#adc1c7",600,"right");
     roles.forEach((r,i)=>{
       const x=70+i*264, active=r===role;
       ctx.fillStyle=active?r.color:"#253946";
@@ -1113,7 +1113,7 @@
     text("기록 점수", 70, 653, 10, "#82959e", 600);
     text(String(state.savedBest).padStart(4, "0"), 70, 682, 19, "#e1eee4", 800);
     text("조작", 285, 653, 10, "#82959e", 600);
-    text("방향키 / WASD 이동     ENTER / E 자리 잡기", 285, 682, 11, "#c0cbc6", 500);
+    text("방향키 / WASD 이동     SPACE 자리 잡기", 285, 682, 11, "#c0cbc6", 500);
     text("\uC5ED마다 \uAE30\uD68C 3\uBC88", 1202, 701, 10, "#687e87", 600, "right");
   }
   function drawIllustration(image, x, y, w, h) {
@@ -1198,9 +1198,9 @@
       return;
     }
     if (state.screen === "play") {
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < seatCount; i++) {
         const b = seatBox(i);
-        if (x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6) { state.focus = i; return; }
+        if (x >= b.x - 14 && x <= b.x + b.w + 14 && y >= b.y - 14 && y <= b.y + b.h + 14) { state.focus = i; return; }
       }
       if (x > 1180 && y > 615) attemptSeat();
     }
@@ -1221,13 +1221,14 @@
       }
       return;
     }
+    if(key===" " && performance.now()<spaceUnlock)return;
     if(ev.repeat && ["enter","e"," "].includes(key)) return;
     if(state.screen==="title" && key==="t"){practice();return;}
     if(state.screen==="practice"){
       ev.preventDefault();
       if(["arrowleft","a"].includes(key))selectLesson(lesson.focus-1);
       if(["arrowright","d"].includes(key))selectLesson(lesson.focus+1);
-      if(["enter","e"].includes(key))submitLesson();
+      if(["enter","e"," "].includes(key))submitLesson();
       return;
     }
     if(state.screen==="play" && intro>0){
@@ -1241,7 +1242,7 @@
     }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) ev.preventDefault();
     if (state.screen === "title") {
-      if (key === "enter") startGame();
+      if (key === "enter" || key === " ") startGame();
       return;
     }
     if (state.screen === "clear" || state.screen === "over") {
@@ -1252,7 +1253,7 @@
     else if (key === "arrowright" || key === "d") moveFocus(1, 0);
     else if (key === "arrowup" || key === "w") moveFocus(0, -1);
     else if (key === "arrowdown" || key === "s") moveFocus(0, 1);
-    else if (key === "enter" || key === "e") attemptSeat();
+    else if (key === "enter" || key === "e" || key === " ") attemptSeat();
   });
 
   if(location.hash==="#practice") practice();
