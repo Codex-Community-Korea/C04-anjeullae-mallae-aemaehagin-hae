@@ -24,6 +24,7 @@ body {
 .top-note { gap: 8px; color: var(--muted); font-size: 11px; letter-spacing: .1em; }
 .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 12px rgba(255,173,104,.9); }
 .game-frame { position: relative; overflow: hidden; border: 1px solid rgba(221,237,229,.18); border-radius: 16px; background: #101a28; box-shadow: 0 24px 80px rgba(0,0,0,.36), 0 2px 0 rgba(255,255,255,.04) inset; }
+#youtube-audio { position: fixed; left: -10000px; top: 0; width: 200px; height: 200px; overflow: hidden; pointer-events: none; }
 canvas { width: 100%; height: auto; display: block; aspect-ratio: 1280 / 760; outline: none; }
 .toast { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -12px); opacity: 0; pointer-events: none; padding: 11px 18px; border: 1px solid rgba(185,239,207,.35); border-radius: 999px; background: rgba(16,27,40,.93); color: var(--mint); font-weight: 700; font-size: 14px; box-shadow: 0 10px 35px rgba(0,0,0,.25); transition: opacity .18s ease, transform .18s ease; white-space: nowrap; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
