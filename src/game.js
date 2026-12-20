@@ -27,7 +27,7 @@
   const daySeconds = [10, 9, 8, 7, 6];
 
   const state = {
-    scre day: 0, score: 0, misses: 0, stop: 0,
+    screen: "title", day: 0, score: 0, misses: 0, stop: 0,
     timeLeft: 10, focus: 0, passengers: [], lastTick: 0,
     result: null, savedBest: Number(localStorage.getItem("sitBest") || 0), flash: 0,
     hover: -1, clickButton: null, help: false
