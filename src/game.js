@@ -305,7 +305,6 @@
   }
   function newRound() {
     duel=null;
-    surpriseAt=raceDays.includes(state.day)?6:-1;
     // Only a new weekday draws a station and restores all three attempts.
     state.misses=0; state.car=1; transfer=null;
     const options = remainingStations.filter(s => s !== currentStation &&
@@ -363,18 +362,9 @@
     state.focus = rand(seatCount);
     state.lastTick = performance.now();
   }
-  function pickRaceDays(previous){
-    const count=2+rand(2);
-    let days;
-    do {
-      const pool=[0,1,2,3,4];
-      days=Array.from({length:count},()=>pool.splice(rand(pool.length),1)[0]).sort();
-    } while(days.join()===previous.join());
-    return days;
-  }
   function startGame() {
     switchMusic(musicTracks.game);
-    shuffleWeek(); intro=0; raceDays=pickRaceDays(raceDays);
+    shuffleWeek(); intro=0; raceDay=rand(dayNames.length);
     eventDays=[null,null,"delay","crowd",null];
     for(let i=4;i>2;i--){
       const j=2+rand(i-1);
@@ -386,21 +376,14 @@
   }
   function selectedPassenger() { return state.passengers[state.focus]; }
 
-  let duel=null, raceDays=[], spaceUnlock=0;
+  let duel=null, raceDay=-1, spaceUnlock=0;
   const raceMs=3000;
-  let surpriseAt=-1;
   const levels=[
     {label:"쉬움",goal:7}, {label:"보통",goal:10}, {label:"어려움",goal:14}
   ];
   const readyMs=1700;
-  function canRace(){
-    return state.screen==="play" && !duel && !transfer && !intro &&
-      surpriseAt>0 && state.timeLeft<=surpriseAt && state.timeLeft>surpriseAt-3;
-  }
   function startDuel(){
-    const options=state.passengers.filter(p=>!p.taken && p.destination===currentStation.name);
-    state.focus=pick(options).id;
-    surpriseAt=-1;
+    raceDay=-1;
     selectedPassenger().raced=true;
 
     toast.classList.remove("show");
@@ -428,7 +411,6 @@
       switchMusic(musicTracks.failure);
       return;
     }
-    if(surpriseAt>0 && state.timeLeft<=surpriseAt)surpriseAt=-1;
     state.timeLeft=roundSeconds;
     state.lastTick=performance.now();
     for(const rider of state.passengers)rider.changed=-1;
@@ -442,7 +424,6 @@
     old.width=W;old.height=400;
     old.getContext("2d").drawImage(canvas,0,-205);
     state.car++;
-    if(state.timeLeft<=surpriseAt)surpriseAt=-1;
     fillCar();
     transfer={old,reason,elapsed:0};
   }
@@ -458,8 +439,9 @@
     if(lost)p.taken=true;
     if (!p.taken && p.destination === currentStation.name) {
       const age=cueAge(p);
-      const caught=!p.raced && age>=0 && age<=cueDuration()+.75;
-      const points=p.raced?100:300-state.misses*100+(caught?100:0);
+      if(state.day===raceDay){startDuel();return;}
+      const caught= age>=0 && age<=cueDuration()+.75;
+      const points=300-state.misses*100+(caught?100:0);
       state.score += points;
       toast.classList.remove("show");
       state.result = { kind: "day", points, caught, passenger: p, station: currentStation.name };
@@ -566,8 +548,7 @@
     });
     const eventLabel=state.event==="delay"?"열차 지연   ·   탐색 시간 +2초":
       state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"짐을 든 채 문 쪽으로 몸을 기울이는 승객을 찾아보세요";
-    if(canRace())pill(281,179,718,26,"돌발 경쟁  ·  B 또는 클릭으로 참가  승리 시 100점   /   계속 관찰해도 돼요","#ffdc91","#152838",16);
-    else pill(281,181,718,23,"난이도 "+(state.day+1)+" / 5    ·    "+eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
+    pill(281,181,718,23,"난이도 "+(state.day+1)+" / 5    ·    "+eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
   }
   // A week's art is sampled independently from its stations.
   const themes = [
@@ -1168,7 +1149,7 @@
     ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
     ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 몸까지 기울이면 하차 신호!","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
     ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","선택 사항 · 돌발 경쟁","주 2~3회 무작위 등장. B로 참가하거나 계속 관찰해.","3초간 Space를 연타해 50%를 넘으면 착석하고 100점!"],
+    ["04","주 1회 · 자리 경쟁","무작위 하루, 첫 정답을 맞히면 옆 승객과 경쟁해.","시작 신호 후 3초간 Space를 연타해 50%를 넘겨!"],
     ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
     ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
   ];
@@ -1372,7 +1353,6 @@
   });
   canvas.addEventListener("pointerleave",()=>{carHover=false;canvas.style.cursor="";});
   function activateAt(x, y) {
-    if(canRace() && x>=281 && x<=999 && y>=178 && y<=205){startDuel();return;}
     if(canChangeCar() && onCarButton(x,y)){nextCar("새 승객을 살펴보세요");return;}
     if(duel || transfer)return;
     if(state.screen==="practice"){practiceClick(x,y);return;}
@@ -1440,7 +1420,6 @@
       }
       return;
     }
-    if(canRace() && ev.code==="KeyB" && !ev.repeat){startDuel();return;}
     if(key===" " && performance.now()<spaceUnlock)return;
     if(ev.repeat && ["enter","e"," "].includes(key)) return;
     if(state.screen==="title" && key==="t"){practice();return;}
