@@ -320,7 +320,8 @@
       const rider=i<level.hints?targets[(first+i)%targets.length]:decoys.splice(rand(decoys.length),1)[0];
       if(i>=level.hints)rider.fakeMove=pick(fakeMoves);
       const slot=slots.splice(rand(slots.length),1)[0];
-      (rider.cues??=[]).push(1.2+slot*gap+Math.random()*.4);
+      // Sample once per gesture, independently of the rider's destination.
+      (rider.cues??=[]).push({at:1.2+slot*gap+Math.random()*.4, rises:Math.random()<.5});
       if(rider.changeAt!==3){
         rider.action=2;
         delete rider.nextAction;
@@ -429,17 +430,19 @@
     fillCar();
     transfer={old,reason,elapsed:0};
   }
-  function cuePose(u,real,side){
-    const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
+  function cuePose(u,rises,side){
+    const lift=ease(u/.26)*(1-ease((u-.69)/.24));
     const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
-    return {lift,turn:real?turn:turn*.25,lean:real?turn:0};
+    return {lift,turn,lean:rises?turn:0};
   }
   function cueDuration(){return levels[state.day].seconds;}
-  function cueAge(p){
+  function latestCue(p){
     const elapsed=roundSeconds-state.timeLeft;
-    let latest=-1;
-    for(const at of p.cues||[])if(at<=elapsed && at>latest)latest=at;
-    return latest<0?-1:elapsed-latest;
+    let latest=null;
+    for(const cue of p.cues||[]){
+      if(cue.at<=elapsed && (!latest || cue.at>latest.at))latest=cue;
+    }
+    return latest && {age:elapsed-latest.at,rises:latest.rises};
   }
   function attemptSeat(lost=false) {
     if (state.screen !== "play" || intro>0) return;
@@ -452,7 +455,7 @@
     if (!p.taken && (p.vacated || p.destination === currentStation.name)) {
       if(!p.vacated && state.day===raceDay){startDuel();return;}
       playSeatSound();
-      const age=cueAge(p);
+      const age=latestCue(p)?.age ?? -1;
       const caught=!p.vacated && age>=0 && age<=cueDuration()+.75;
       const points=p.vacated?100:300-state.misses*100+(caught?100:0);
       state.score += points;
@@ -465,7 +468,7 @@
       }
       return;
     }
-    const age=cueAge(p);
+    const age=latestCue(p)?.age ?? -1;
     const fooled=p.fakeMove && age>=0 && age<=cueDuration()+.75;
     const loss=p.legSeat?"다리 싸움에서 밀려났어요":"옆 승객이 먼저 앉았어요";
     retryInPlace(lost?loss:fooled?p.fakeMove.reveal:"아직 내리지 않아요");
@@ -1095,22 +1098,21 @@
       }
       return;
     }
-    const age=cueAge(p);
-    if(age>=0 && age<cueDuration()){
-      const u=age/cueDuration(), real=p.destination===currentStation.name;
-      const {lift,turn,lean:baseLean}=cuePose(u,real,b.col<3?-1:1);
+    const cue=latestCue(p);
+    if(cue && cue.age<cueDuration()){
+      const u=cue.age/cueDuration();
+      const {lift,turn,lean}=cuePose(u,cue.rises,b.col<3?-1:1);
       const fake=p.fakeMove?.kind;
-      const lean=fake==="stretch"?-3.2*turn:baseLean;
-      const reveal=u>.48 && !real;
+      const reveal=u>.48 && !!fake;
       ctx.save();
       ctx.translate(b.x+28+5*lean,b.y+74-6*Math.abs(lean));
       ctx.rotate(.08*lean);
       const action=reveal && fake==="phone"?2:reveal && fake==="sleep"?3:-1;
       portrait(p.type.k,-28,-74,1,action,0,lift,turn);
-      if(fake==="stretch"){
+      if(reveal && fake==="stretch"){
         for(const side of [-1,1]){
           ctx.strokeStyle="#ffc594";ctx.lineWidth=6;ctx.lineCap="round";
-          ctx.beginPath();ctx.moveTo(side*16,-31);ctx.lineTo(side*25,-18-54*Math.sin(u*Math.PI));ctx.stroke();
+          ctx.beginPath();ctx.moveTo(side*16,-31);ctx.lineTo(side*25,-18-54*Math.sin((u-.48)/.52*Math.PI));ctx.stroke();
         }
       }
       ctx.restore();
@@ -1321,7 +1323,7 @@
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
      get hint(){return "실전 탐색 시간은 "+roundSeconds+"초야. 졸다가 문 쪽을 보는 승객을 찾아봐."},
      cards:[[5,3],[8,0],[0,3]], answer:2,
-     why:"회사원이 졸다 깨서 문을 봤어. 실전에서는 다시 잠드는 승객도 있으니 다른 단서도 살펴봐."}
+     why:"이번엔 회사원이 내렸어. 실전에서는 똑같이 움직여도 계속 타는 사람이 있어."}
   ];
   let lesson;
   function practice(step=0){
@@ -1463,22 +1465,22 @@
       text("내릴 승객을 맞혀 월요일부터 금요일까지 매일 앉으세요.",559,261,22,ink,650);
       row(342,"방향키 · WASD","승객 고르기  ·  마우스 클릭도 가능");
       row(418,"Space 한 번","자리 잡기  ·  경쟁 신호가 뜨면 연타!");
-      tip("하루에 기회는 3번! 처음이라면 대학생 모드로 시작해 보세요.");
+      tip("하루 3번의 기회를 다 쓰면 종료! 처음엔 대학생 모드를 추천해요.");
     }else if(guidePage===1){
-      center("두 승객의 어깨를 보세요",194,23);
+      center("같은 자세, 다른 목적지",194,23);
       const u=(t%2.6)/1.8;
       for(const [i,real] of [true,false].entries()){
         const x=192+179*i;
         panel(x-76,316,152,133,15,"#537bb2");
-        const {lift,turn,lean}=cuePose(u,real,1);
+        const {lift,turn,lean}=cuePose(u,Math.floor(t/2.6)%2===0,1);
         ctx.save();ctx.translate(x+12*lean,448-15*Math.abs(lean));ctx.rotate(.08*lean);
-        portrait(0,-70,-185,2.5,-1,0,lift,turn);ctx.restore();
+        portrait(0,-70,-185,2.5,!real && u>.48 && u<1?2:-1,0,lift,turn);ctx.restore();
         pill(x-70,475,140,40,real?"하차 신호":"트릭",real?mint:gold,ink,20);
-        text(real?"몸도 기울여요":"짐만 들어요",x,546,17,"#fff",700,"center");
+        text(real?"이번 역 하차":"폰만 확인",x,546,17,"#fff",700,"center");
       }
       title("엉덩이를 들면 다 내릴까요?");
-      text("짐을 들고 문 쪽으로 몸까지 기울이면 하차 신호!",559,264,21,ink,700);
-      text("주 후반엔 동작이 짧아지고 트릭이 늘어납니다.",559,305,20,ink,550);
+      text("같은 자세라도 역 이름과 소지품, 통화를 함께 봐요.",559,264,21,ink,700);
+      text("트릭은 폰 확인 · 기지개 · 다시 잠들기로 이어져요.",559,305,20,ink,550);
       roles.forEach((r,i)=>row(367+i*67,r.name+" · "+r.difficulty,"탐색 "+r.seconds+"초   /   남은 "+r.hint+"초에 통화 힌트"));
       tip("하차 동작 중이나 끝난 뒤 0.75초 안에 맞히면 100점 추가!");
     }else{
@@ -1492,11 +1494,11 @@
       center("나  "+share+"%     ·     상대  "+(100-share)+"%",494,21);
       center("3초 뒤 내 비율이 50%를 넘으면 승리!",544,19,mint);
       title("신호가 뜨면 Space 연타!");
-      text("일반 경쟁은 주 1회! 쩍벌마스터와는 앉아서 다리 싸움!",559,263,20,ink,650);
+      text("주 1회 일반 경쟁 외에 빌런과도 겨뤄요. 쩍벌마스터는 다리 싸움!",559,263,18,ink,650);
       row(327,"기회 −1","오답 · 시간 초과 · 경쟁 패배");
-      row(390,"다음 칸","기회가 2회 이상이면 1회를 써서 이동");
+      row(390,"다음 칸","기회 1회 사용 · 마지막 기회엔 이동 불가");
       row(453,"착석 점수","남은 기회당 100점  ·  빌런 승리는 100점");
-      tip("기회를 다 쓰면 게임 종료! 다음 날엔 다시 3회로 시작해요.");
+      tip("스피커맨의 분홍 대사는 가짜! 좌석 번호가 있는 통화를 보세요.");
     }
     pill(70,635,195,64,guidePage?"←  이전 장":"승객 도감","#314957","#fff",20);
     pill(284,635,200,64,"연습하기","#314957","#fff",20);
