@@ -37,3 +37,6 @@ canvas { width: 100%; height: auto; display: block; aspect-ratio: 1280 / 760; ou
   .footer { padding: 9px 12px 0; font-size: 7px; }
   .footer span:last-child { font-size: 8px; }
 }
+
+.brand-mark { font: 22px\/1 Arial, sans-serif; }
+.brand:hover .brand-mark, .brand:focus-visible .brand-mark { background: var(--mint); color: #102032; }
