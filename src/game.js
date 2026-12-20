@@ -401,12 +401,19 @@
     attemptSeat(!won);
   }
   let transfer=null;
-  function nextCar(reason){
+  function retryInPlace(reason){
     if(++state.misses>=3){
       state.screen="over";
       switchMusic(musicTracks.failure);
       return;
     }
+    state.timeLeft=roundSeconds;
+    state.lastTick=performance.now();
+    for(const rider of state.passengers)rider.changed=-1;
+    showToast(reason+" · 같은 칸에서 다시 도전 · 남은 기회 "+(3-state.misses)+"회");
+  }
+  function nextCar(reason){
+    state.misses++;
     toast.classList.remove("show");
     const old=document.createElement("canvas");
     old.width=W;old.height=400;
@@ -441,7 +448,7 @@
       }
       return;
     }
-    nextCar(lost?"옆 승객이 먼저 앉았어요":"아직 내리지 않아요");
+    retryInPlace(lost?"옆 승객이 먼저 앉았어요":"아직 내리지 않아요");
   }
 
   function moveFocus(dx, dy) {
@@ -1011,7 +1018,7 @@
     const {x,y,w,h}=carButton;
     ctx.fillStyle=enabled?(carHover?"#ffe6a9":"#ffd17b"):"#445866";
     roundRect(ctx,x,y,w,h,12);ctx.fill();
-    text(enabled?"다음 칸  →":"마지막 칸",x+w/2,y+18,18,enabled?"#182c38":"#c9d4db",800,"center");
+    text(enabled?"다음 칸  →":"이동 불가",x+w/2,y+18,18,enabled?"#182c38":"#c9d4db",800,"center");
     text(enabled?"기회 1회 사용":"남은 기회 1회",x+w/2,y+40,13,enabled?"#58421c":"#c9d4db",650,"center");
     if(!contested) text("경쟁 시 SPACE 연타",264,695,14,"#ffdf84",700);
     pill(56, 683, 94, 24, "SPACE", "#c2ebce", "#172631", 9);
@@ -1207,7 +1214,7 @@
           startDuel(true);
         }
       }
-      if (!duel && state.timeLeft <= 0) { state.timeLeft = 0; nextCar("하차 순간을 놓쳤어요"); }
+      if (!duel && state.timeLeft <= 0) { state.timeLeft = 0; retryInPlace("하차 순간을 놓쳤어요"); }
     }
     render(); requestAnimationFrame(tick);
   }
