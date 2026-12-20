@@ -347,17 +347,21 @@
       }
     }
     assignSpecials();
-    // Stagger the true departure and lookalikes, leaving time for the call hint.
-    const leaving=pick(state.passengers.filter(p=>p!==caller && p.destination===targetStation));
-    const decoys=state.passengers.filter(p=>p.destination!==targetStation && p!==caller);
-    const count=1+Math.min(decoys.length,[0,1,1,2,2][state.day]);
-    const slot=rand(count);
-    for(let i=0;i<count;i++){
-      const rider=i===slot?leaving:decoys.splice(rand(decoys.length),1)[0];
-      rider.cueAt=1.8+i*2.5+Math.random()*.55;
-      if(rider.changeAt===3)continue;
-      rider.action=2;
-      delete rider.nextAction;
+    // Spread the hints across the search window. Keep the last five seconds for the call.
+    const level=levels[state.day];
+    const targets=state.passengers.filter(p=>p!==caller && p.destination===targetStation);
+    const decoys=state.passengers.filter(p=>p!==caller && p.destination!==targetStation);
+    const slots=Array.from({length:level.hints+level.fakes},(_,i)=>i);
+    const gap=(roundSeconds-hintSeconds-1.5)/slots.length;
+    const first=rand(targets.length);
+    for(let i=0;i<level.hints+level.fakes;i++){
+      const rider=i<level.hints?targets[(first+i)%targets.length]:decoys.splice(rand(decoys.length),1)[0];
+      const slot=slots.splice(rand(slots.length),1)[0];
+      (rider.cues??=[]).push(1.2+slot*gap+Math.random()*.4);
+      if(rider.changeAt!==3){
+        rider.action=2;
+        delete rider.nextAction;
+      }
     }
     state.focus = rand(seatCount);
     state.lastTick = performance.now();
@@ -379,7 +383,11 @@
   let duel=null, raceDay=-1, spaceUnlock=0;
   const raceMs=3000;
   const levels=[
-    {label:"쉬움",goal:7}, {label:"보통",goal:10}, {label:"어려움",goal:14}
+    {label:"월",goal:11,hints:3,fakes:0,seconds:1.8},
+    {label:"화",goal:13,hints:2,fakes:1,seconds:1.6},
+    {label:"수",goal:15,hints:2,fakes:2,seconds:1.4},
+    {label:"목",goal:17,hints:1,fakes:2,seconds:1.2},
+    {label:"금",goal:19,hints:1,fakes:2,seconds:1.0}
   ];
   const readyMs=1700;
   function startDuel(){
@@ -387,7 +395,7 @@
     selectedPassenger().raced=true;
 
     toast.classList.remove("show");
-    const level=levels[Math.floor(state.day/2)];
+    const level=levels[state.day];
     duel={level,start:performance.now()+readyMs,taps:0,last:-Infinity,share:50};
   }
   function updateDuel(now){
@@ -427,9 +435,12 @@
     fillCar();
     transfer={old,reason,elapsed:0};
   }
-  function cueDuration(){return [1.8,1.6,1.4,1.2,1][state.day];}
+  function cueDuration(){return levels[state.day].seconds;}
   function cueAge(p){
-    return p.cueAt===undefined ? -1 : roundSeconds-state.timeLeft-p.cueAt;
+    const elapsed=roundSeconds-state.timeLeft;
+    let latest=-1;
+    for(const at of p.cues||[])if(at<=elapsed && at>latest)latest=at;
+    return latest<0?-1:elapsed-latest;
   }
   function attemptSeat(lost=false) {
     if (state.screen !== "play" || intro>0) return;
@@ -547,7 +558,7 @@
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
     const eventLabel=state.event==="delay"?"열차 지연   ·   탐색 시간 +2초":
-      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"짐을 든 채 문 쪽으로 몸을 기울이는 승객을 찾아보세요";
+      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  하차 동작 "+levels[state.day].hints+"회";
     pill(281,181,718,23,"난이도 "+(state.day+1)+" / 5    ·    "+eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
   }
   // A week's art is sampled independently from its stations.
@@ -1147,7 +1158,7 @@
   function openBook(index=0){entry=index;state.screen="book";}
   const guide=[
     ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
-    ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 몸까지 기울이면 하차 신호!","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
+    ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 기울이면 하차 신호! 주 후반엔 더 드물어.","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
     ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
     ["04","주 1회 · 자리 경쟁","무작위 하루, 첫 정답을 맞히면 옆 승객과 경쟁해.","시작 신호 후 3초간 Space를 연타해 50%를 넘겨!"],
     ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
