@@ -305,7 +305,7 @@
   }
   function newRound() {
     duel=null;
-    surpriseAt=state.day===raceDay?6:-1;
+    surpriseAt=raceDays.includes(state.day)?6:-1;
     // Only a new weekday draws a station and restores all three attempts.
     state.misses=0; state.car=1; transfer=null;
     const options = remainingStations.filter(s => s !== currentStation &&
@@ -363,9 +363,18 @@
     state.focus = rand(seatCount);
     state.lastTick = performance.now();
   }
+  function pickRaceDays(previous){
+    const count=2+rand(2);
+    let days;
+    do {
+      const pool=[0,1,2,3,4];
+      days=Array.from({length:count},()=>pool.splice(rand(pool.length),1)[0]).sort();
+    } while(days.join()===previous.join());
+    return days;
+  }
   function startGame() {
     switchMusic(musicTracks.game);
-    shuffleWeek(); intro=0; raceDay=1+rand(4);
+    shuffleWeek(); intro=0; raceDays=pickRaceDays(raceDays);
     eventDays=[null,null,"delay","crowd",null];
     for(let i=4;i>2;i--){
       const j=2+rand(i-1);
@@ -377,7 +386,7 @@
   }
   function selectedPassenger() { return state.passengers[state.focus]; }
 
-  let duel=null, raceDay=-1, spaceUnlock=0;
+  let duel=null, raceDays=[], spaceUnlock=0;
   const raceMs=3000;
   let surpriseAt=-1;
   const levels=[
@@ -433,7 +442,7 @@
     old.width=W;old.height=400;
     old.getContext("2d").drawImage(canvas,0,-205);
     state.car++;
-    surpriseAt=-1;
+    if(state.timeLeft<=surpriseAt)surpriseAt=-1;
     fillCar();
     transfer={old,reason,elapsed:0};
   }
@@ -1159,7 +1168,7 @@
     ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
     ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 몸까지 기울이면 하차 신호!","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
     ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","선택 사항 · 돌발 경쟁","주 1회, B로 참가하거나 계속 관찰해도 돼.","3초간 Space를 연타해 50%를 넘으면 착석하고 100점!"],
+    ["04","선택 사항 · 돌발 경쟁","주 2~3회 무작위 등장. B로 참가하거나 계속 관찰해.","3초간 Space를 연타해 50%를 넘으면 착석하고 100점!"],
     ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
     ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
   ];
