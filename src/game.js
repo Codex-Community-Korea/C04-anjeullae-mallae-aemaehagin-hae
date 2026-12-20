@@ -1109,16 +1109,78 @@
       if(x>=130+i*350&&x<=450+i*350)selectLesson(i);
     }
   }
+  let entry=0;
+  const menuItems=["게임 설명서","승객 도감","연습하기"];
+  function home(){
+    duel=null;transfer=null;intro=0;state.screen="title";
+    toast.classList.remove("show");
+    switchMusic(null);
+  }
+  document.querySelector(".brand").addEventListener("click",ev=>{
+    ev.preventDefault();ev.currentTarget.blur();home();
+  });
+  function cardIndex(x,y){
+    const c=Math.floor((x-680)/134),r=Math.floor((y-99)/183);
+    return c>=0&&c<4&&r>=0&&r<3&&x-680-c*134<=122&&y-99-r*183<=167?r*4+c:-1;
+  }
+  function menuIndex(x,y){
+    const i=Math.floor((x-70)/175);
+    return i>=0&&i<3&&y>=617&&y<=675&&x-70-i*175<=164?i:-1;
+  }
+  function openBook(index=0){entry=index;state.screen="book";}
+  const guide=[
+    ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
+    ["02","짧은 동작 관찰하기","기본 탐색 시간은 15초. 몸을 살짝 기울이거나","짐을 챙기는지 봐. 마지막 5초엔 통화 힌트도 나와."],
+    ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
+    ["04","옆 승객과 경쟁하기","갑자기 빈자리가 생길 수도 있어. 시작 신호가 뜨면","3초간 Space를 연타해. 내 몫이 50%를 넘으면 승리!"],
+    ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
+    ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
+  ];
+  function drawInfo(){
+    drawBg();
+    const book=state.screen==="book", mint="#baf1cf", sub="#bbced9";
+    text(book?"승객 도감":"게임 설명서",70,74,36,"#fff",850);
+    pill(1020,48,190,48,"←  첫 화면    Esc","#324855",mint,17);
+    if(book){
+      const rider=passengerTypes[entry];
+      text("승객을 클릭하거나 ← → 키로 넘겨 보세요.",680,61,16,sub,600);
+      ctx.fillStyle="#203646";roundRect(ctx,70,135,535,507,26);ctx.fill();
+      pill(97,159,105,33,"No. "+String(entry+1).padStart(2,"0"),"#395363",mint,16);
+      portrait(entry,265,161,2.6,1);
+      text(rider.label,338,401,31,"#fff",850,"center");
+      for(const [i,label,value] of [[0,"소지품",rider.item],[1,"준비 행동",rider.prep],[2,"목적지 후보",rider.destinations.length===stationPool.length?"모든 역":rider.destinations.join(" · ")]]){
+        text(label,104,466+i*61,16,mint,700);
+        text(value,216,466+i*61,i===2?16:20,"#fff",650);
+      }
+      drawRoster(entry);
+      text("목적지는 후보일 뿐이에요. 행동과 통화 내용도 함께 살펴보세요.",70,691,17,sub,600);
+    }else{
+      guide.forEach(([n,title,a,b],i)=>{
+        const x=70+i%2*580,y=127+Math.floor(i/2)*158;
+        ctx.fillStyle="#203646";roundRect(ctx,x,y,558,140,18);ctx.fill();
+        pill(x+23,y+20,48,30,n,"#385764",mint,16);
+        text(title,x+85,y+36,22,"#fff",800);
+        text(a,x+26,y+79,18,sub,550);
+        text(b,x+26,y+108,18,sub,550);
+      });
+      pill(70,628,272,60,"승객 도감  →","#354f60",mint,20);
+      pill(358,628,272,60,"연습하기  →",mint,"#142630",20);
+    }
+  }
+  function drawRoster(active=-1){
+    passengerTypes.forEach((t,i)=>{
+      const x=680+i%4*134,y=99+Math.floor(i/4)*183;
+      ctx.fillStyle=i===active?"#416b67":"#243946";roundRect(ctx,x,y,122,167,16);ctx.fill();
+      if(i===active){ctx.strokeStyle="#baf1cf";ctx.lineWidth=3;ctx.stroke();}
+      portrait(i,x+19,y+7,1.5);
+      text(t.label,x+61,y+144,16,"#e1eee4",700,"center");
+    });
+  }
   function drawTitle() {
     drawBg();
     ctx.save();
     ctx.fillStyle = "rgba(210,233,218,.035)"; ctx.fillRect(0, 0, W, H);
-    passengerTypes.forEach((t,i)=>{
-      const x=680+i%4*134,y=99+Math.floor(i/4)*183;
-      ctx.fillStyle="#243946";roundRect(ctx,x,y,122,167,16);ctx.fill();
-      portrait(i,x+19,y+7,1.5);
-      text(t.label,x+61,y+144,16,"#e1eee4",700,"center");
-    });
+    drawRoster();
     ctx.restore();
     pill(69, 100, 145, 28, "MORNING RUSH · 01", "rgba(185,239,207,.12)", "#c0efd0", 10);
     text("앉을래 말래,", 67, 207, 50, "#f2f3ed", 850);
@@ -1138,12 +1200,9 @@
     });
     ctx.fillStyle=role.color;roundRect(ctx,70,540,514,56,13);ctx.fill();
     text(role.verb+" 시작하기   →",327,568,19,"#142630",800,"center");
-    pill(350,95,234,42,"처음이라면?   연습하기  T","#365462","#dcfff2",16);
-    text("기록 점수", 70, 653, 10, "#82959e", 600);
-    text(String(state.savedBest).padStart(4, "0"), 70, 682, 19, "#e1eee4", 800);
-    text("조작", 285, 653, 10, "#82959e", 600);
-    text("방향키 / WASD 이동     SPACE 자리 잡기", 285, 682, 11, "#c0cbc6", 500);
-    text("\uC5ED마다 \uAE30\uD68C 3\uBC88", 1202, 701, 10, "#687e87", 600, "right");
+    text("최고 기록   "+String(state.savedBest).padStart(4,"0"),584,114,16,"#c5d1ce",650,"right");
+    menuItems.forEach((name,i)=>pill(70+i*175,617,164,58,name,"#324d5e","#ddfff0",18));
+    text("승객을 클릭하면 도감이 열려요",941,681,16,"#adc1c7",600,"center");
   }
   let endingStart=0;
   function drawEnding(){
@@ -1363,6 +1422,7 @@
       document.body.style.removeProperty("--outside");
       drawTitle();
     }
+    else if(["guide","book"].includes(state.screen)) drawInfo();
     else if(state.screen==="practice") drawPractice();
     else if (state.screen === "play") { drawGameScene(); if(intro>0) dayCard(); }
     else if(state.screen==="clear" || state.screen==="over")drawEnding();
@@ -1419,7 +1479,23 @@
     if(canChangeCar() && onCarButton(x,y)){nextCar("새 승객을 살펴보세요");return;}
     if(duel || transfer)return;
     if(state.screen==="practice"){practiceClick(x,y);return;}
-    if(state.screen==="title" && x>=350&&x<=584&&y>=95&&y<=137){practice();return;}
+    if(["guide","book"].includes(state.screen)){
+      if(x>=1020&&x<=1210&&y>=48&&y<=96)home();
+      else if(state.screen==="book"){
+        const i=cardIndex(x,y);if(i>=0)entry=i;
+      }else if(y>=628&&y<=688){
+        if(x>=70&&x<=342)openBook();
+        if(x>=358&&x<=630)practice();
+      }
+      return;
+    }
+    if(state.screen==="title"){
+      const i=cardIndex(x,y),menu=menuIndex(x,y);
+      if(i>=0){openBook(i);return;}
+      if(menu===0){state.screen="guide";return;}
+      if(menu===1){openBook();return;}
+      if(menu===2){practice();return;}
+    }
     if(state.screen==="play" && intro>0) return;
     if (state.screen === "title") {
       if (y>=415 && y<=513) {
@@ -1447,8 +1523,17 @@
   });
   window.addEventListener("keydown", ev => {
     const key = ev.key.toLowerCase();
+    if(key==="enter" && ev.target.closest?.(".brand"))return;
     if(key===" ")ev.preventDefault();
-    if (key==="escape") { duel=null; transfer=null; state.screen="title"; switchMusic(null); return; }
+    if (key==="escape") { home();return; }
+    if(state.screen==="guide")return;
+    if(state.screen==="book"){
+      if(key==="arrowleft"||key==="arrowright"){
+        ev.preventDefault();
+        entry=(entry+(key==="arrowleft"?-1:1)+passengerTypes.length)%passengerTypes.length;
+      }
+      return;
+    }
     if(transfer)return;
     if(duel){
       ev.preventDefault();
@@ -1494,5 +1579,7 @@
   });
 
   if(location.hash==="#practice") practice();
+  if(location.hash==="#guide")state.screen="guide";
+  if(location.hash==="#book")openBook();
   requestAnimationFrame(tick);
 })();
