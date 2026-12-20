@@ -248,11 +248,6 @@
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
   const baseSeconds = 15, hintSeconds = 5;
-  const successArt = new Image();
-  successArt.src = "assets/commute-success.png";
-  const failureArt = new Image();
-  failureArt.src = "assets/commute-fail.png";
-
   const roles = [
     {name:"대학생", route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
     {name:"직장인", route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
@@ -403,7 +398,7 @@
   let transfer=null;
   function retryInPlace(reason){
     if(++state.misses>=3){
-      state.screen="over";
+      endingStart=performance.now(); state.screen="over";
       switchMusic(musicTracks.failure);
       return;
     }
@@ -643,7 +638,7 @@
     if(intro>closed && next<=closed){
       if(state.day===4){
         intro=0;
-        state.screen="clear";
+        endingStart=performance.now(); state.screen="clear";
         switchMusic(null);
         return;
       }
@@ -1150,32 +1145,153 @@
     text("방향키 / WASD 이동     SPACE 자리 잡기", 285, 682, 11, "#c0cbc6", 500);
     text("\uC5ED마다 \uAE30\uD68C 3\uBC88", 1202, 701, 10, "#687e87", 600, "right");
   }
-  function drawIllustration(image, x, y, w, h) {
-    ctx.fillStyle = "#111c26"; roundRect(ctx, x, y, w, h, 14); ctx.fill();
+  let endingStart=0;
+  function drawEnding(){
+    const win=state.screen==="clear", student=role.avatar;
+    const t=(performance.now()-endingStart)/1000, sin=Math.sin;
+    const sway=sin(t*2.5)+.25*sin(t*5.4), breath=sin(t*(win?1.65:3.6));
+    const accent=win?"#baf1cf":"#ffba90", ink="#192538", skin="#ffcca3";
+    function box(x,y,w,h,c,r=0){
+      ctx.fillStyle=c;roundRect(ctx,x,y,w,h,r);ctx.fill();
+    }
+    function oval(x,y,w,h,c){
+      ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
+    }
+    function stroke(c,w,x,y,u,v,a,b){
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineCap="round";ctx.strokeStyle=c;ctx.lineWidth=w;
+      if(a===undefined)ctx.lineTo(u,v);else ctx.quadraticCurveTo(u,v,a,b);
+      ctx.stroke();
+    }
+    function gradient(y,h,a,b){
+      const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g;
+    }
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.clip();
-    if (image.complete && image.naturalWidth > 0) {
-      const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
-      const dw = image.naturalWidth * scale, dh = image.naturalHeight * scale;
-      ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    box(0,0,W,H,"#102032");
+    const zoom=.88+.16*ease(t/1.8);
+    ctx.translate(380,365);ctx.scale(zoom,zoom);ctx.translate(-380,-365);
+    box(-100,-100,1200,1000,gradient(0,760,"#d3e1e3","#607b90"));
+    box(-60,84,930,345,"#41576a",38);
+    ctx.save();
+    box(-45,99,900,315,gradient(100,310,win?"#82bfd8":"#526685",win?"#ffe2aa":"#adc2ce"),28);ctx.clip();
+    if(win)oval(563,195,56,56,"#fff3c9");
+    for(let j=0;j<2;j++)for(let i=0;i<19;i++){
+      const x=(i*87+t*(60+120*j))%1653-150,y=235+j*72+55*sin(i*22.7);
+      box(x,y,84,240,j?"#354e68":"#597694");
+      for(let n=0;n<4;n++)box(x+12,y+13+n*25,53,7,(i+n)%3?"#accada77":"#ffdf9d");
+    }
+    for(let x of [130,630])stroke("#ffffff25",48,x,90,x-138,420);
+    ctx.restore();
+    for(let x of [86,665])box(x,65,17,421,"#45586b",8);
+    for(let i=-1;i<4;i++){
+      const x=255+i*221;
+      box(x,385,215,232,gradient(385,230,"#476289","#213655"),29);
+      box(x,586,215,58,"#192b49",20);
+      box(x,576,215,44,"#526e94",18);
+    }
+    box(-90,31,1000,15,gradient(31,15,"#ffffff","#648298"),6);
+    function strap(x,offset){
+      stroke("#38475a",13,x,41,x+offset,106);
+      stroke("#eef3ea",12,x+offset,100,x+offset-30,155);
+      stroke("#eef3ea",12,x+offset,100,x+offset+30,155);
+      stroke("#eef3ea",12,x+offset-30,155,x+offset+30,155);
+    }
+    for(let x of [165,683])strap(x,sway*10);
+    if(!win)for(let i=0;i<6;i++){
+      const x=[-20,120,220,566,694,792][i]+sway*10,y=233+60*sin(i*6.9);
+      box(x-84,y+73,168,570,i%2?"#475c73":"#33445c",67);
+      oval(x,y,70,96,"#c18d79");oval(x-6,y-30,76,80,"#25354a");
+    }
+    box(-90,-80,970,960,win?"#ffc57115":"#13244166");
+    // Keep the hips anchored while the shoulders and head lag behind the train.
+    ctx.translate(365,win?564:614);
+    const tilt=win?.04*sway:.09*sway+.07;
+    for(const side of [-1,1]){
+      const x=side*56;
+      stroke("#24344b",79,x,0,x+side*13,241);
+      if(win){
+        oval(x,2,49,42,"#354862");
+        stroke("#425673",5,x-20,12,x+12,12);
+        box(x-36,135,77,44,"#fff4dc",20);
+        box(x-37,165,79,12,"#bdced1",5);
+      }
+    }
+    const shoulder=win?-169+breath*3:-222+breath*5;
+    const hand=510+sway*10;
+    if(!win){
+      ctx.save();ctx.translate(-365,-614);strap(510,sway*10);ctx.restore();
+      const elbow=213+10*sway;
+      stroke(role.color,56,76-tilt*shoulder,shoulder+26,elbow,-310);
+      stroke(role.color,49,elbow,-310,hand-365,-435);
+      oval(hand-365,-455,25,22,skin);
+      for(let i=-1;i<2;i++)stroke("#ebaa86",3,hand-365+i*10,-467,hand-365+i*10,-455);
+    }
+    ctx.rotate(tilt);
+    box(-100,shoulder,200,18-shoulder,role.color,53);
+    if(student){
+      stroke("#578bbb",18,-68,shoulder+12,-67,-32);
+      stroke("#578bbb",18,68,shoulder+12,67,-32);
+      stroke("#eaffff",8,-20,shoulder+48,-20,shoulder+91);
+    }else{
+      stroke("#fff",25,-35,shoulder+19,0,shoulder+60);
+      stroke("#fff",25,35,shoulder+19,0,shoulder+60);
+      stroke("#41647a",19,0,shoulder+56,0,-20);
+    }
+    if(win){
+      box(-91,-95,182,104,student?"#467aba":"#884e38",21);
+      box(-78,-72,156,9,"#ffffff40",4);
+      for(const side of [-1,1]){
+        stroke(role.color,44,side*83,shoulder+45,side*134,-39,side*25,-62);
+        oval(side*17,-61,25,17,skin);
+      }
+    }else{
+      stroke(role.color,51,-80,shoulder+39,-113,20);
+      oval(-113,48,22,29,skin);
+      box(-149,56,75,47,ink,13);box(-136,68,49,28,"#718393",8);
+      box(-183,82,143,131,student?"#3969a7":"#894e3b",19);
+    }
+    ctx.translate(win?-23:-8,shoulder-73+(win?7*sin(t*1.4):18+8*breath));
+    ctx.rotate(win?-.23+.06*sin(t*1.4):.12+.05*sin(t*2.5-.5));
+    const hair=student?"#51392e":"#272c3c";
+    oval(0,-13,114,117,hair);
+    for(const side of [-1,1])oval(101*side,26,20,26,skin);
+    box(-102,-85,204,190,skin,78);
+    for(let i=-2;i<=2;i++)oval(i*40,-69+5*sin(i*3),36,36+10*sin(i*2),hair);
+    for(const side of [-1,1]){
+      const x=side*45;
+      oval(side*64,49,20,10,"#f69b84");
+      if(win)stroke(ink,7,x-16,17,x,31,x+16,17);
+      else{
+        stroke(ink,6,x-15,9-side*6,x+15,9+side*6);
+        oval(x,30,7,2+8*Math.min(1,Math.abs(sin(1.4*t))*5),ink);
+        stroke("#bd816e",4,x-12,44,x,48,x+12,44);
+      }
+    }
+    if(win)stroke("#994f44",5,-14,57,0,70,14,57);
+    else{
+      oval(0,67,13,5+3*breath,"#874e48");
+      const drop=t*.6%1;
+      ctx.globalAlpha=sin(Math.PI*drop);
+      oval(89,-8+76*drop,7,12,"#d4f6ff");ctx.globalAlpha=1;
     }
     ctx.restore();
-    ctx.strokeStyle = "rgba(213,235,221,.22)"; ctx.lineWidth = 1;
-    roundRect(ctx, x, y, w, h, 14); ctx.stroke();
+    ctx.save();
+    const fade=ctx.createLinearGradient(530,0,860,0);
+    fade.addColorStop(0,"#10203200");fade.addColorStop(1,"#102032");
+    box(530,0,750,H,fade);
+    ctx.globalAlpha=ease((t-.25)/.65);
+    pill(822,130,197,39,dayNames[state.day]+"  ·  "+role.route,accent,ink,17);
+    text(win?"이번 주도 착석 성공!":"오늘은 서서 간다…",822,232,39,"#fff",850);
+    text(win?(student?"1교시까지 조금만 더 자자.":"회의 전까지 눈 좀 붙이자."):(student?"강의실까지 걸어갈 힘은 남았나…":"출근도 전에 다리가 풀린다…"),823,290,20,"#bdd0de",600);
+    box(822,349,353,1,"#496075");
+    text("최종 점수",822,395,18,"#c2d1da",600);
+    text(String(state.score).padStart(4,"0"),1175,395,39,accent,800,"right");
+    text("최고 기록",822,454,18,"#c2d1da",600);
+    text(String(state.savedBest).padStart(4,"0"),1175,454,25,"#fff",700,"right");
+    pill(822,536,354,69,win?"한 판 더 하기   →":"다시 도전   →",accent,ink,23);
+    text("ESC   역할 다시 선택",999,644,16,"#acbfcd",600,"center");
+    ctx.restore();
   }
-  function drawOverlay(title, subtitle, buttonText, color = "#c1efce", secondary = "") {
-    ctx.fillStyle = "rgba(7,12,19,.78)"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#1c2b38"; roundRect(ctx, 355, 110, 570, 540, 22); ctx.fill();
-    ctx.strokeStyle = "rgba(213,235,221,.22)"; ctx.lineWidth = 1; roundRect(ctx, 355, 110, 570, 540, 22); ctx.stroke();
-    drawIllustration(state.screen === "clear" ? successArt : failureArt, 405, 142, 470, 245);
-    text(title, 640, 420, 28, "#f1f2ec", 800, "center");
-    text(subtitle, 640, 456, 13, "#aebfba", 500, "center");
-    text(`${String(state.score).padStart(4, "0")}  \u00b7  \uCD5C\uC885 \uC810\uC218`, 640, 495, 14, color, 750, "center");
-    if (secondary) text(secondary, 640, 523, 11, "#879ca3", 500, "center");
-    ctx.fillStyle = color; roundRect(ctx, 528, 565, 224, 48, 11); ctx.fill();
-    text(buttonText, 640, 589, 14, "#182a34", 800, "center");
-    text("ESC  \u00b7  \uC5ED\uD560 \uB2E4\uC2DC \uC120\uD0DD", 640, 632, 10, "#879ca3", 500, "center");
-  }
+
   function render() {
     if (state.screen === "title") {
       document.body.style.removeProperty("--outside");
@@ -1183,8 +1299,7 @@
     }
     else if(state.screen==="practice") drawPractice();
     else if (state.screen === "play") { drawGameScene(); if(intro>0) dayCard(); }
-    else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 "+role.verb+", 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
-    else if (state.screen === "over") { drawGameScene(); drawOverlay(role.route+" 내내 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
+    else if(state.screen==="clear" || state.screen==="over")drawEnding();
   }
   function tick(now) {
     if (state.screen === "play") {
@@ -1249,7 +1364,7 @@
       return;
     }
     if (state.screen === "clear" || state.screen === "over") {
-      if (x > 510 && x < 770 && y > 550 && y < 625) startGame();
+      if (x >= 822 && x <= 1176 && y >= 536 && y <= 605) startGame();
       return;
     }
     if (state.screen === "play") {
