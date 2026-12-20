@@ -877,9 +877,10 @@
     ctx.restore();
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
-  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0,ending=null) {
+  const heroSkin="#ffdabf";
+  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0,ending=null,hero=!!ending) {
     ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-    const ink="#192336", white="#fff6dd", skin=["#ffd0a7","#f3af83","#c98260"][k%3];
+    const ink="#192336", white="#fff6dd", skin=hero?heroSkin:["#ffd0a7","#f3af83","#c98260"][k%3];
     const hair=["#302634","#753f36","#402c2d","#aa5137"][k%4];
     const coat=passengerTypes[k].color;
     function box(x,y,w,h,c,r=2){ctx.fillStyle=c;roundRect(ctx,x,y,w,h,r);ctx.fill();}
@@ -907,18 +908,46 @@
     }
     for(let a of [-1,1]){
       const u=28+a*7;
-      if([1,6,0].includes(k)){dot(u,25,6,ink);dot(u,25,4.6,skin);box(26,24,4,2,ink);}
-      if(ending && !ending.win){
-        line(u-2,24-a,u+2,24+a,ink,1.5);
-        line(u-2,27+a,u+2,27-a,ink,1.5);
-      }else if(action===3)line(u-2,26,u+2,26,ink);
-      else dot(u+(action===0?2:0),action===2?27:25,1.8,ink);
-      box(u-3,30,6,2,"#e98069");
+      if(hero){
+        const brown="#49312f";
+        if(ending){
+          const h=ending.win?26:25;
+          ctx.beginPath();ctx.moveTo(u-3,h);
+          ctx.quadraticCurveTo(u,h+(ending.win?3:-2),u+3,h);
+          ctx.strokeStyle=brown;ctx.lineWidth=1.65;ctx.lineCap="round";ctx.stroke();
+          if(!ending.win)line(u-2*a,20,u+2*a,22,brown,1.3);
+        }else{
+          dot(u,25,2.3,brown);dot(u-.7,24.3,.75,"#fff");
+        }
+        box(u-3+a*2,29,6,2.5,"#ffa69c");
+      }else{
+        if([1,6,0].includes(k)){dot(u,25,6,ink);dot(u,25,4.6,skin);box(26,24,4,2,ink);}
+        if(action===3)line(u-2,26,u+2,26,ink);
+        else dot(u+(action===0?2:0),action===2?27:25,1.8,ink);
+        box(u-3,30,6,2,"#e98069");
+      }
       if(k===5||k===10)box(24+a*16,18,8,14,"#ffbc51",4);
     }
     if(ending && !ending.win)box(25,32,6,3,ink);
-    else line(27,33,29,33,ink,1.4);
+    else if(hero){
+      ctx.beginPath();ctx.moveTo(26,32);ctx.quadraticCurveTo(28,34,30,32);
+      ctx.strokeStyle="#874940";ctx.lineWidth=1.2;ctx.stroke();
+    }else line(27,33,29,33,ink,1.4);
     ctx.restore();
+    if(ending?.win){
+      const lap=58+.55*ending.wave;
+      for(const side of [-1,1]){
+        const elbow=28+side*16;
+        box(28+side*10-7,59,14,12,"#38475e",6);
+        line(elbow,47,elbow,lap-2,coat,10);
+        line(elbow,lap-2,28+side*5,lap,coat,9);
+      }
+      box(22,lap-2,13,6,"#ebaf91",3);
+      box(22,lap-3,13,6,skin,3);
+      box(23,lap-5,10,5,"#ffead6",2.5);
+      ctx.restore();
+      return;
+    }
     ctx.save();ctx.translate(0,(action===1?-5:0)-lift*8);
     switch(k){
       case 0:box(22,46,13,9,ink);box(11,50,34,17,"#995333");box(11,50,34,8,"#c98149");box(26,56,5,5,"#ffd566");break;
@@ -1093,10 +1122,10 @@
     ctx.scale(1+.46*sit,1+.46*sit);
     ctx.translate(-px,-py);
     ctx.fillStyle = "rgba(7,13,19,.4)"; ctx.beginPath(); ctx.ellipse(px, py + 15, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f4b377"; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = rival?"#f4b377":heroSkin; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = rival?"#fa785f":role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
     ctx.fillStyle = "#243845"; roundRect(ctx, px - 9, py + 19, 7, 9, 3); ctx.fill(); roundRect(ctx, px + 2, py + 19, 7, 9, 3); ctx.fill();
-    ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
+    ctx.strokeStyle = rival?"#f4c08c":heroSkin; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
     ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
     roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
     if(sit>.8){
@@ -1489,7 +1518,7 @@
       const x=70+i*264, active=r===role;
       ctx.fillStyle=active?r.color:"#253946";
       roundRect(ctx,x,415,250,98,15);ctx.fill();
-      portrait(r.avatar,x+14,424,1);
+      portrait(r.avatar,x+14,424,1,-1,0,0,0,null,true);
       text(r.name,x+86,448,21,active?"#142630":"#e7f0ee",800);
       text(r.route+" · "+r.seconds+"초",x+86,480,16,active?"#305466":r.color,650);
       pill(x+171,433,69,29,r.difficulty,i?"#ffcc80":"#d6eeff","#142630",15);
@@ -1550,7 +1579,7 @@
       panel(94,162,612,443,0,"#12233755");
       const coat=passengerTypes[student].color;
       stroke([[x+86,y+231],[x+144,342],[548+6*sway,277]],coat,45);
-      panel(526+6*sway,246,44,43,17,student?"#f3af83":"#ffd0a7");
+      panel(526+6*sway,246,44,43,17,heroSkin);
     }
     if(!win){
       // Standing riders extend below the window sill.
