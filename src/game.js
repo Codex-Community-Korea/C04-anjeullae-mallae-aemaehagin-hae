@@ -440,11 +440,11 @@
   }
   // A week's art is sampled independently from its stations.
   const themes = [
-    {name:"한강의 아침",accent:"#d1e6e2",sky:"#56b8e9",haze:"#fbf4cb",far:"#74b2c9",near:"#397ca3",light:"#ffe392"},
-    {name:"비 내리는 도심",accent:"#9ab6d1",sky:"#394974",haze:"#b9d7df",far:"#617fa0",near:"#2c405f",light:"#ffd286"},
-    {name:"노을빛 철교",accent:"#f3b381",sky:"#ff835d",haze:"#ffe29a",far:"#dd8268",near:"#7a4055",light:"#ffeda9"},
-    {name:"벚꽃길",accent:"#ffe1e1",sky:"#aab6ed",haze:"#fff2ed",far:"#aca3c5",near:"#72587a",light:"#ffb7cf"},
-    {name:"네온 야경",accent:"#b397ea",sky:"#16153b",haze:"#9b59b6",far:"#503e89",near:"#202351",light:"#5bf7ee"}
+    {name:"한강의 아침",ambient:"#66cafa",accent:"#d1e6e2",sky:"#56b8e9",haze:"#fbf4cb",far:"#74b2c9",near:"#397ca3",light:"#ffe392"},
+    {name:"비 내리는 도심",ambient:"#5278a5",accent:"#9ab6d1",sky:"#394974",haze:"#b9d7df",far:"#617fa0",near:"#2c405f",light:"#ffd286"},
+    {name:"노을빛 철교",ambient:"#ff9854",accent:"#f3b381",sky:"#ff835d",haze:"#ffe29a",far:"#dd8268",near:"#7a4055",light:"#ffeda9"},
+    {name:"벚꽃길",ambient:"#ff98c2",accent:"#ffe1e1",sky:"#aab6ed",haze:"#fff2ed",far:"#aca3c5",near:"#72587a",light:"#ffb7cf"},
+    {name:"네온 야경",ambient:"#ab83ff",accent:"#b397ea",sky:"#16153b",haze:"#9b59b6",far:"#503e89",near:"#202351",light:"#5bf7ee"}
   ];
   let week=[], intro=0;
   function shuffleWeek(){
@@ -539,9 +539,19 @@
   }
   function drawCoach(coach) {
     const x = 44 + coach * 568, y = 205, w = 550, h = 388;
-    ctx.fillStyle = "#b5c9d0"; roundRect(ctx, x, y, w, h, 20); ctx.fill();
+    function shade(top, height, colors) {
+      const gradient=ctx.createLinearGradient(0,top,0,top+height);
+      colors.forEach((color,i)=>gradient.addColorStop(i/(colors.length-1),color));
+      return gradient;
+    }
+    ctx.save();
+    ctx.shadowColor="rgba(10,24,43,.36)";
+    ctx.shadowOffsetY=5; ctx.shadowBlur=11;
+    ctx.fillStyle=shade(y,h,["#e1eef1","#b5c9d0","#93abb8"]);
+    roundRect(ctx,x,y,w,h,20); ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = "rgba(213,232,222,.26)"; ctx.lineWidth = 1.2; roundRect(ctx, x, y, w, h, 20); ctx.stroke();
-    ctx.fillStyle = "#91acb8"; roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
+    ctx.fillStyle = shade(y+12,84,["#7793a0","#abc3cb"]); roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
     ctx.fillStyle = "#a9c6bd"; ctx.globalAlpha = .65;
     for (let j = 0; j < 7; j++) {
       const wx = x + 28 + j * 71;
@@ -552,15 +562,28 @@
       ctx.fillRect(wx + 11, y + 72, 14, 9);
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#7893a1"; roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
+    ctx.fillStyle = shade(y+119,140,["#526e7e","#92adb7","#536e7d"]); roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
     ctx.fillStyle = "rgba(221,238,229,.16)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
-    ctx.fillStyle = "#839fab"; roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
+    ctx.fillStyle = shade(y+274,100,["#607d8d","#91aab6","#7e98a6"]); roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
     ctx.fillStyle = "#aec4ca"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
     text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#203947", 700);
     if (coach === 0) {
-      ctx.fillStyle = "#607d8b"; roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
+      ctx.fillStyle = shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]); roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
     } else {
-      ctx.fillStyle = "#607d8b"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+      ctx.fillStyle = shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]); roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+    }
+    // Apply ambient light before painting seats, characters and thoughts.
+    ctx.save();
+    ctx.globalAlpha=.15;
+    ctx.fillStyle=week[state.day].ambient;
+    roundRect(ctx,x,y,w,h,20); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle=shade(y,h,["#ffffffbb","#ffffff36","#142c4555"]);
+    ctx.lineWidth=2; roundRect(ctx,x+1,y+1,w-2,h-2,19); ctx.stroke();
+    for(let i=coach*14;i<coach*14+14;i++){
+      const b=seatBox(i);
+      ctx.fillStyle=shade(b.y+b.h+3,8,["#10233145","#10233100"]);
+      roundRect(ctx,b.x-2,b.y+b.h+3,b.w+4,8,4);ctx.fill();
     }
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
