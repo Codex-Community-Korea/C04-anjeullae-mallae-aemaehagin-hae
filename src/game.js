@@ -5,13 +5,30 @@
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
   const W = canvas.width, H = canvas.height;
-  const stations = ["홍대입구", "강남", "신촌", "종로3가", "잠실"];
-  const stationSigns = [
-    { code: "239", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\ud569\uc815", beforeCode: "238", after: "\uc2e0\ucd0c", afterCode: "240", transfer: [] },
-    { code: "222", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc5ed\uc0bc", beforeCode: "221", after: "\uad50\ub300", afterCode: "223", transfer: [{ n: "S", color: "#D4003B" }] },
-    { code: "240", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc774\ub300", beforeCode: "241", after: "\ud64d\ub300\uc785\uad6c", afterCode: "239", transfer: [] },
-    { code: "329", line: "3\uD638\uC120", color: "#EF7C1C", dark: "#A64F14", before: "\uc744\uc9c0\ub85c3\uac00", beforeCode: "330", after: "\uc548\uad6d", afterCode: "328", transfer: [{ n: "1", color: "#0052A4" }, { n: "5", color: "#8B50A4" }] },
-    { code: "216", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc7a0\uc2e4\uc0c8\ub0b4", beforeCode: "217", after: "\uc7a0\uc2e4\ub098\ub8e8", afterCode: "215", transfer: [{ n: "8", color: "#E6186C" }] }
+  // Each draw carries the complete sign so labels and seat checks stay in sync.
+  function station(name, code, before, after, transfers = []) {
+    const line = Math.floor(code / 100);
+    const colors = {2:["#00A84F","#08723b"],3:["#EF7C1C","#A64F14"]};
+    const [color,dark] = colors[line];
+    return {name, code, before, after, beforeCode:code-1, afterCode:code+1,
+      line:line+"호선", color, dark, transfer:transfers.map(([n,color])=>({n,color}))};
+  }
+  const stationPool = [
+    station("홍대입구",239,"합정","신촌",[["공항","#0090D2"],["경의","#77C4A3"]]),
+    station("강남",222,"역삼","교대",[["S","#D4003B"]]),
+    station("신촌",240,"홍대입구","이대"),
+    station("종로3가",329,"안국","을지로3가",[["1","#0052A4"],["5","#8B50A4"]]),
+    station("잠실",216,"잠실나루","잠실새내",[["8","#E6186C"]]),
+    station("합정",238,"당산","홍대입구",[["6","#CD7C2F"]]),
+    station("성수",211,"뚝섬","건대입구"),
+    station("건대입구",212,"성수","구의",[["7","#747F00"]]),
+    station("역삼",221,"선릉","강남"),
+    station("삼성",219,"종합운동장","선릉"),
+    station("종합운동장",218,"잠실새내","삼성",[["9","#BDB092"]]),
+    station("이대",241,"신촌","아현"),
+    station("압구정",336,"옥수","신사"),
+    station("안국",328,"경복궁","종로3가"),
+    station("교대",223,"강남","서초",[["3","#EF7C1C"]])
   ];
   const passengerTypes = [
   {
@@ -23,7 +40,10 @@
     "destinations": [
       "강남",
       "종로3가",
-      "홍대입구"
+      "홍대입구",
+      "역삼",
+      "삼성",
+      "교대"
     ],
     "prep": "가방을 챙긴다"
   },
@@ -36,7 +56,10 @@
     "destinations": [
       "신촌",
       "홍대입구",
-      "종로3가"
+      "종로3가",
+      "이대",
+      "건대입구",
+      "교대"
     ],
     "prep": "책을 덮는다"
   },
@@ -49,7 +72,10 @@
     "destinations": [
       "홍대입구",
       "잠실",
-      "신촌"
+      "신촌",
+      "성수",
+      "안국",
+      "합정"
     ],
     "prep": "렌즈를 정리한다"
   },
@@ -62,7 +88,10 @@
     "destinations": [
       "잠실",
       "홍대입구",
-      "종로3가"
+      "종로3가",
+      "삼성",
+      "압구정",
+      "이대"
     ],
     "prep": "쇼핑백을 모은다"
   },
@@ -74,7 +103,9 @@
     "color": "#f6efe6",
     "destinations": [
       "잠실",
-      "강남"
+      "강남",
+      "종합운동장",
+      "건대입구"
     ],
     "prep": "모자를 고쳐 쓴다"
   },
@@ -84,13 +115,7 @@
     "label": "일반승객",
     "item": "헤드폰",
     "color": "#738397",
-    "destinations": [
-      "홍대입구",
-      "강남",
-      "신촌",
-      "종로3가",
-      "잠실"
-    ],
+    "destinations": stationPool.map(s => s.name),
     "prep": "헤드폰을 뺀다"
   },
   {
@@ -101,7 +126,10 @@
     "color": "#6556a4",
     "destinations": [
       "강남",
-      "종로3가"
+      "종로3가",
+      "성수",
+      "역삼",
+      "삼성"
     ],
     "prep": "노트북을 닫는다"
   },
@@ -113,7 +141,10 @@
     "color": "#e86654",
     "destinations": [
       "홍대입구",
-      "신촌"
+      "신촌",
+      "이대",
+      "건대입구",
+      "안국"
     ],
     "prep": "화구통을 챙긴다"
   },
@@ -126,7 +157,10 @@
     "destinations": [
       "홍대입구",
       "종로3가",
-      "잠실"
+      "잠실",
+      "안국",
+      "합정",
+      "압구정"
     ],
     "prep": "손잡이를 뽑는다"
   },
@@ -138,7 +172,10 @@
     "color": "#41af99",
     "destinations": [
       "신촌",
-      "잠실"
+      "잠실",
+      "교대",
+      "압구정",
+      "역삼"
     ],
     "prep": "가방을 당긴다"
   },
@@ -150,7 +187,10 @@
     "color": "#a2444b",
     "destinations": [
       "홍대입구",
-      "종로3가"
+      "종로3가",
+      "합정",
+      "건대입구",
+      "종합운동장"
     ],
     "prep": "기타를 고쳐 멘다"
   },
@@ -162,7 +202,10 @@
     "color": "#438351",
     "destinations": [
       "강남",
-      "잠실"
+      "잠실",
+      "성수",
+      "압구정",
+      "종합운동장"
     ],
     "prep": "꽃을 품에 안는다"
   }
@@ -215,12 +258,28 @@
     clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove("show"), 1250);
   }
 
+  let remainingStations = [];
+  let currentStation;
+  let previousStart;
   function newRound() {
+    // A week has at most seven playable rounds, including two retries.
+    const options = remainingStations.filter(s => s !== currentStation &&
+      (remainingStations.length !== stationPool.length || s !== previousStart));
+    currentStation = pick(options);
+    if (remainingStations.length === stationPool.length) previousStart = currentStation;
+    remainingStations.splice(remainingStations.indexOf(currentStation), 1);
     state.timeLeft = daySeconds[state.day];
-    const targetStation = stations[state.day];
+    const targetStation = currentStation.name;
+    // Keep early rounds approachable even at less common destinations.
+    const eligible = passengerTypes.filter(t => t.destinations.includes(targetStation));
+    const seats = Array.from({length:28}, (_,i) => i);
+    const reserved = new Set();
+    for (let j=0; j<[4,3,3,2,2][state.day]; j++) {
+      reserved.add(seats.splice(rand(seats.length),1)[0]);
+    }
     state.passengers = Array.from({ length: 28 }, (_, i) => {
-      const type = pick(passengerTypes);
-      const destination = pick(type.destinations);
+      const type = pick(reserved.has(i) ? eligible : passengerTypes);
+      const destination = reserved.has(i) ? targetStation : pick(type.destinations);
       const isTarget = destination === targetStation;
       const fake = .12 + state.day * .04 + ([3,8].includes(type.k) ? .16 : 0);
       const action = Math.random() < (isTarget ? .82 : fake)
@@ -228,13 +287,6 @@
         : (Math.random() < ([1,9].includes(type.k) ? .75 : .25) ? 3 : 2);
       return { type, destination, action, id: i, left: false };
     });
-    if (!state.passengers.some(p => p.destination === targetStation)) {
-      const chosen = state.passengers[rand(28)];
-      const candidates = passengerTypes.filter(t => t.destinations.includes(targetStation));
-      chosen.type = pick(candidates);
-      chosen.destination = targetStation;
-      chosen.action = Math.random() < .68 ? pick([0, 1]) : pick([2, 3]);
-    }
     // Stagger transitions, preserving the sampled final clue and destination.
     for (const p of state.passengers) {
       p.changed = -1;
@@ -248,6 +300,7 @@
     state.lastTick = performance.now();
   }
   function startGame() {
+    remainingStations = stationPool.slice();
     state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
     newRound();
   }
@@ -257,11 +310,11 @@
     if (state.screen !== "play") return;
     const p = selectedPassenger();
     state.flash = 1;
-    if (p.destination === stations[state.day]) {
+    if (p.destination === currentStation.name) {
       const points = Math.max(100, 300 - state.stop * 100);
       state.score += points;
       showToast(`${points}점 · 자리를 잡았다!`);
-      state.result = { kind: "day", points, passenger: p, station: stations[state.day] };
+      state.result = { kind: "day", points, passenger: p, station: currentStation.name };
       if (state.day === 4) {
         state.screen = "clear";
         if (state.score > state.savedBest) {
@@ -351,7 +404,7 @@
     }
   }
   function drawStation() {
-    const sign = stationSigns[state.day];
+    const sign = currentStation;
     // Hanging station sign inspired by Seoul Metro platform signage.
     ctx.strokeStyle = "rgba(206,219,210,.52)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(254, 75); ctx.lineTo(254, 94); ctx.moveTo(1026, 75); ctx.lineTo(1026, 94); ctx.stroke();
@@ -366,7 +419,7 @@
     ctx.strokeStyle = sign.color; ctx.lineWidth = 5; roundRect(ctx, 424, 82, 432, 96, 42); ctx.stroke();
     ctx.fillStyle = sign.color; ctx.beginPath(); ctx.arc(482, 130, 29, 0, Math.PI * 2); ctx.fill();
     text(sign.code, 482, 131, 16, "#ffffff", 800, "center");
-    text(stations[state.day], 649, 130, 25, "#17221d", 850, "center");
+    text(currentStation.name, 649, 130, 25, "#17221d", 850, "center");
     // Neighbor stations, line name, and transfer colors.
     text("\uC774\uC804 \uC5ED", 67, 118, 8, "rgba(255,255,255,.72)", 600);
     text(sign.before, 67, 143, 16, "#ffffff", 750);
