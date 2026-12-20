@@ -247,7 +247,7 @@
 ];
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
-  const daySeconds = [10, 9, 8, 7, 6];
+  const baseSeconds = 15, hintSeconds = 5;
   const successArt = new Image();
   successArt.src = "assets/commute-success.png";
   const failureArt = new Image();
@@ -266,7 +266,7 @@
   chooseRole(1);
   const state = {
     screen: "title", day: 0, score: 0, misses: 0, stop: 0,
-    timeLeft: 10, focus: 0, passengers: [], lastTick: 0,
+    timeLeft: baseSeconds, focus: 0, passengers: [], lastTick: 0,
     result: null, savedBest: Number(localStorage.getItem("sitBest") || 0), flash: 0,
     hover: -1, clickButton: null, help: false
   };
@@ -300,7 +300,7 @@
   let remainingStations = [];
   let currentStation;
   let previousStart;
-  let eventDays=[], roundSeconds=10, caller;
+  let eventDays=[], roundSeconds=baseSeconds, caller;
   function assignSpecials(){
     const riders=state.passengers;
     const pool=pick([true,false])?riders.filter(p=>p.destination===currentStation.name)
@@ -324,7 +324,7 @@
     if (remainingStations.length === stationPool.length) previousStart = currentStation;
     remainingStations.splice(remainingStations.indexOf(currentStation), 1);
     state.event=state.stop===0 ? eventDays[state.day] : null;
-    roundSeconds=daySeconds[state.day]+(state.event==="delay"?2:0);
+    roundSeconds=baseSeconds+(state.event==="delay"?2:0);
     state.timeLeft=roundSeconds;
     const targetStation = currentStation.name;
     // Keep early rounds approachable even at less common destinations.
@@ -898,10 +898,14 @@
     ctx.strokeStyle = "rgba(198,224,209,.14)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.stroke();
     text("\uC120\uD0DD\uD55C \uC2B9\uAC1D", 454, 632, 11, "#8fa3ad", 650);
     text(`${b.coach + 1}\uD638\uCC28 \u00b7 ${b.row === 0 ? "\uCC3D\uAC00" : "\uD1B5\uB85C"} ${b.col + 1}\uBC88`, 1222, 632, 11, "#9aadb3", 550, "right");
-    pill(846,650,98,30,"통화 중","#ffce70","#152839",15);
-    const seat=seatBox(caller.id);
-    text((seat.coach+1)+"호차  "+(seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
-    text("“"+caller.line+"”",846,700,19,"#fff3d8",700);
+    if (state.timeLeft <= hintSeconds) {
+      pill(846,650,98,30,"통화 중","#ffce70","#152839",15);
+      const seat=seatBox(caller.id);
+      text((seat.coach+1)+"호차  "+(seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
+      text("“"+caller.line+"”",846,700,19,"#fff3d8",700);
+    } else {
+      text("남은 시간 5초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
+    }
     portrait(p.type.k,462,640,.96,p.action);
     text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
     text(`${p.type.item}  \u00b7  ${p===caller?"통화하고 있다":p.action===1?p.type.prep:actions[p.action]}`, 528, 692, 15, "#c5d4cd", 600);
@@ -916,7 +920,7 @@
     {station:"신촌", title:"통화 속에서 목적지를 찾아봐",
      hint:"노란 통화 표시를 확인해. 짐을 챙겨도 계속 타는 승객이 있어.",
      cards:[[1,2],[3,1],[0,0]], answer:0,
-     why:"대학생은 신촌에서 만나기로 했어. 실전에서는 노란 표시와 같은 번호의 통화 내용을 읽어봐."},
+     why:"대학생은 신촌에서 만나기로 했어. 실전에서는 5초가 남으면 하단에 통화 내용이 떠."},
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
      hint:"돌발 · 열차 지연으로 실전에서는 2초가 늘어나. 졸다가 문 쪽을 보는 승객을 찾아봐.",
      cards:[[5,3],[8,0],[0,3]], answer:2,
