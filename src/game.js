@@ -864,7 +864,7 @@
     ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
     ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
     roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
-    if(sit===0) pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
+    if(sit===0) pill(px-16,py-38,32,19,"나",role.color,"#142630",13);
   }
   function drawGameScene() {
     drawBg();
