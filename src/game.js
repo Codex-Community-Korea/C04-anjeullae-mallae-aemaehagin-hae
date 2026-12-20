@@ -345,19 +345,16 @@
     // Stagger transitions, preserving the sampled final clue and destination.
     for (const p of state.passengers) {
       p.changed = -1;
-      if (Math.random() < .62) {
+      if (Math.random() < .28) {
         p.nextAction = p.action;
         p.action = p.action < 2 ? pick([2,3]) : (p.action===2 ? 3 : 2);
         p.changeAt = state.timeLeft * (.35 + Math.random()*.48);
       }
     }
     assignSpecials();
-    // A brief false start and a longer turn toward the door share the same opening pose.
+    // Only one short movement per car, before a possible surprise vacancy.
     const leaving=pick(state.passengers.filter(p=>p!==caller && p.destination===targetStation));
-    const staying=state.passengers.filter(p=>p!==caller && p.destination!==targetStation);
-    const first=Math.random()<.5;
-    leaving.cueAt=first?1.3:3.6;
-    if(staying.length)pick(staying).cueAt=first?3.6:1.3;
+    leaving.cueAt=2+Math.random()*3;
     state.focus = rand(seatCount);
     state.lastTick = performance.now();
   }
@@ -421,12 +418,6 @@
   }
   function cueAge(p){
     return p.cueAt===undefined ? -1 : roundSeconds-state.timeLeft-p.cueAt;
-  }
-  function cueText(p){
-    const age=cueAge(p);
-    if(age<0 || age>=2 || p.taken)return "";
-    if(age<.55)return "갑자기 몸을 일으킨다";
-    return p.destination===currentStation.name?"짐을 들고 문 쪽으로 돌아선다":"자세를 고쳐 다시 앉는다";
   }
   function attemptSeat(lost=false) {
     if (state.screen !== "play" || intro>0) return;
@@ -542,7 +533,7 @@
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
     const eventLabel=state.event==="delay"?"열차 지연   ·   탐색 시간 +2초":
-      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"몸을 일으킨 뒤 문 쪽으로 돌아서는 승객을 찾아보세요";
+      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"이번 역에서 내릴 승객을 찾아보세요";
     pill(281,181,718,23,eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
   }
   // A week's art is sampled independently from its stations.
@@ -826,15 +817,7 @@
     ctx.save();
     ctx.translate(b.x+28,b.y+(b.row?100:(state.screen==="practice"?-32:-22)));
     const pulse=age>=0 && age<.75 ? Math.sin(Math.PI*age/.75) : 0;
-    const pop=1+.14*pulse;
-    if(pulse>0){
-      ctx.strokeStyle="#ffdc85";
-      ctx.globalAlpha=pulse;
-      ctx.lineWidth=3;
-      roundRect(ctx,-34,-15,68,30,15);ctx.stroke();
-      ctx.globalAlpha=1;
-    }
-    ctx.scale(pop,pop);
+    ctx.scale(1+.04*pulse,1+.04*pulse);
     function circle(x,y,r,c){
       ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
     }
@@ -891,19 +874,14 @@
     }
     if(focused && (duel || intro>closed || state.screen==="clear"))return;
     const age=cueAge(p);
-    if(cueText(p)){
-      const real=p.destination===currentStation.name;
-      const rise=ease(age/.32)*(1-ease((age-(real?1.55:.55))/.43));
-      const turn=(b.col<3?-1:1)*ease((age-.55)/.38)*rise;
+    if(age>=0 && age<.85){
+      const lean=Math.sin(Math.PI*age/.85)**2;
+      const side=b.col<3?-1:1;
       ctx.save();
-      ctx.translate(b.x+28+19*turn,b.y+74-8*rise);
-      ctx.rotate(.19*turn);
-      ctx.scale(1,1+.1*rise);
-      portrait(p.type.k,-28,-74,1,turn?0:1,turn*4);
+      ctx.translate(b.x+28+side*4*lean,b.y+74-3*lean);
+      ctx.rotate(side*.065*lean);
+      portrait(p.type.k,-28,-74,1,p.action);
       ctx.restore();
-      if(rise>.1){
-        text(turn?(turn<0?"←":"→"):"!",b.x+(b.col<3?-14:70),b.y+14,23,"#fff09e",900,"center");
-      }
     }else portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
       pill(b.x-2,b.y+(b.row?87:-35),60,26,"통화 중","#ffce70","#152839",14);
@@ -1029,7 +1007,12 @@
     pill(56, 648, 130, 25, "\uBC29\uD5A5\uD0A4 / WASD", "#405762", "#e3ece6", 9);
     text("\uC2B9\uAC1D \uC120\uD0DD", 198, 661, 11, "#c0cbc6", 600);
     text(state.car+"호차",56,632,15,"#fff",700);
-    if(state.misses<2)text("N  다음 칸 · 기회 1회 사용",395,632,13,"#ffdf84",700,"right");
+    const enabled=state.misses<2;
+    const {x,y,w,h}=carButton;
+    ctx.fillStyle=enabled?(carHover?"#ffe6a9":"#ffd17b"):"#445866";
+    roundRect(ctx,x,y,w,h,12);ctx.fill();
+    text(enabled?"다음 칸  →":"마지막 칸",x+w/2,y+18,18,enabled?"#182c38":"#c9d4db",800,"center");
+    text(enabled?"기회 1회 사용":"남은 기회 1회",x+w/2,y+40,13,enabled?"#58421c":"#c9d4db",650,"center");
     if(!contested) text("경쟁 시 SPACE 연타",264,695,14,"#ffdf84",700);
     pill(56, 683, 94, 24, "SPACE", "#c2ebce", "#172631", 9);
     text("\uC790\uB9AC \uC7A1\uAE30", 164, 695, 11, "#c0cbc6", 600);
@@ -1048,7 +1031,7 @@
     if(p.taken){text("이미 자리를 잡은 승객",466,680,20,"#ffa28c",700);return;}
     portrait(p.type.k,462,640,.96,p.action);
     text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
-    text(`${p.type.item}  \u00b7  ${cueText(p)||(p===caller?"통화하고 있다":p.action===1?p.type.prep:actions[p.action])}`, 528, 692, 15, "#c5d4cd", 600);
+    text(`${p.type.item}  \u00b7  ${(p===caller?"통화하고 있다":p.action===1?p.type.prep:actions[p.action])}`, 528, 692, 15, "#c5d4cd", 600);
 
   }
 
@@ -1229,7 +1212,23 @@
     render(); requestAnimationFrame(tick);
   }
 
+  const carButton={x:259,y:621,w:144,h:54};
+  let carHover=false;
+  function canChangeCar(){
+    return state.screen==="play" && !duel && !transfer && !intro && state.misses<2;
+  }
+  function onCarButton(x,y){
+    const b=carButton;
+    return x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h;
+  }
+  canvas.addEventListener("pointermove",ev=>{
+    const r=canvas.getBoundingClientRect();
+    carHover=onCarButton((ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*H/r.height);
+    canvas.style.cursor=carHover && canChangeCar()?"pointer":"";
+  });
+  canvas.addEventListener("pointerleave",()=>{carHover=false;canvas.style.cursor="";});
   function activateAt(x, y) {
+    if(canChangeCar() && onCarButton(x,y)){nextCar("새 승객을 살펴보세요");return;}
     if(duel || transfer)return;
     if(state.screen==="practice"){practiceClick(x,y);return;}
     if(state.screen==="title" && x>=350&&x<=584&&y>=95&&y<=137){practice();return;}
@@ -1263,9 +1262,6 @@
     if(key===" ")ev.preventDefault();
     if (key==="escape") { duel=null; transfer=null; state.screen="title"; switchMusic(null); return; }
     if(transfer)return;
-    if(!ev.repeat && ev.code==="KeyN" && state.screen==="play" && !intro && !duel && state.misses<2){
-      nextCar("새 승객을 살펴보세요");return;
-    }
     if(duel){
       ev.preventDefault();
       const now=performance.now();
