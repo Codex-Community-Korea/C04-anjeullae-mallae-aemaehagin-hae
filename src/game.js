@@ -300,6 +300,22 @@
   let remainingStations = [];
   let currentStation;
   let previousStart;
+  let eventDays=[], roundSeconds=10, caller;
+  function assignSpecials(){
+    const riders=state.passengers;
+    const pool=pick([true,false])?riders.filter(p=>p.destination===currentStation.name)
+                                      :riders.filter(p=>p.destination!==currentStation.name);
+    caller=pick(pool.length?pool:riders);
+    caller.action=2;
+    delete caller.nextAction;
+    caller.line=pick([caller.destination+"에서 만나자!",caller.destination+"에 도착하면 전화할게.", "나 "+caller.destination+"에서 내려."]);
+    if(state.day>0){
+      const rider=pick(riders.filter(p=>p!==caller && p.destination===currentStation.name));
+      rider.action=3;
+      rider.nextAction=0;
+      rider.changeAt=3;
+    }
+  }
   function newRound() {
     // A week has at most seven playable rounds, including two retries.
     const options = remainingStations.filter(s => s !== currentStation &&
@@ -307,13 +323,15 @@
     currentStation = pick(options);
     if (remainingStations.length === stationPool.length) previousStart = currentStation;
     remainingStations.splice(remainingStations.indexOf(currentStation), 1);
-    state.timeLeft = daySeconds[state.day];
+    state.event=state.stop===0 ? eventDays[state.day] : null;
+    roundSeconds=daySeconds[state.day]+(state.event==="delay"?2:0);
+    state.timeLeft=roundSeconds;
     const targetStation = currentStation.name;
     // Keep early rounds approachable even at less common destinations.
     const eligible = passengerTypes.filter(t => t.destinations.includes(targetStation));
     const seats = Array.from({length:28}, (_,i) => i);
     const reserved = new Set();
-    for (let j=0; j<[4,3,3,2,2][state.day]; j++) {
+    for (let j=0; j<[4,3,3,2,2][state.day]+(state.event==="crowd"?3:0); j++) {
       reserved.add(seats.splice(rand(seats.length),1)[0]);
     }
     state.passengers = Array.from({ length: 28 }, (_, i) => {
@@ -335,12 +353,18 @@
         p.changeAt = state.timeLeft * (.42 + Math.random()*.36);
       }
     }
+    assignSpecials();
     state.focus = rand(28);
     state.lastTick = performance.now();
   }
   function startGame() {
     switchMusic(musicTracks.game);
     shuffleWeek(); intro=0;
+    eventDays=[null,null,"delay","crowd",null];
+    for(let i=4;i>2;i--){
+      const j=2+rand(i-1);
+      [eventDays[i],eventDays[j]]=[eventDays[j],eventDays[i]];
+    }
     remainingStations = stationPool.slice();
     state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
     newRound();
@@ -433,7 +457,7 @@
     text(`${Math.ceil(state.timeLeft)}\uCD08`, 640, 40, 18, state.timeLeft <= 3 ? "#ffad68" : "#f4f5f1", 800, "center");
     ctx.fillStyle = "#283946"; roundRect(ctx, 568, 57, 144, 5, 3); ctx.fill();
     ctx.fillStyle = state.timeLeft <= 3 ? "#f19c6d" : "#b5e5c6";
-    roundRect(ctx, 568, 57, Math.max(0, 144 * state.timeLeft / daySeconds[state.day]), 5, 3); ctx.fill();
+    roundRect(ctx, 568, 57, Math.max(0, 144 * state.timeLeft / roundSeconds), 5, 3); ctx.fill();
     text("점수", 1011, 23, 10, "#8ea1ac", 600);
     text(String(state.score).padStart(4, "0"), 1011, 50, 19, "#f4f5f1", 800);
     text("\uC5ED \uAE30\uD68C", 1128, 23, 10, "#8ea1ac", 600);
@@ -474,8 +498,9 @@
       ctx.fillStyle = line.color; ctx.beginPath(); ctx.arc(x + 10, 117, 10, 0, Math.PI * 2); ctx.fill();
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
-    ctx.fillStyle = "rgba(11,18,23,.72)"; roundRect(ctx, 282, 183, 716, 20, 10); ctx.fill();
-    text("\uC774\uBC88 \uC5ED\uC5D0\uC11C \uB0B4\uB9B4 \uC2B9\uAC1D\uC744 \uCC3E\uC544 \uADF8 \uC55E\uC5D0 \uC11C\uC138\uC694.", 640, 193, 10, "#d9e4dc", 650, "center");
+    const eventLabel=state.event==="delay"?"열차 지연   ·   탐색 시간 +2초":
+      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +3명":"이번 역에서 내릴 승객을 찾아보세요";
+    pill(281,181,718,23,eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
   }
   // A week's art is sampled independently from its stations.
   const themes = [
@@ -750,7 +775,7 @@
   function thought(b,p,focused) {
     const age = p.changed - state.timeLeft;
     const dir = b.row ? -1 : 1;
-    const phase = (daySeconds[state.day]-state.timeLeft)*3+p.id;
+    const phase = (roundSeconds-state.timeLeft)*3+p.id;
     ctx.save();
     ctx.translate(b.x+28,b.y+(b.row?110:-32));
     const pop = 1 + (age>=0 && age<.4 ? .12*Math.sin(age*7.854) : 0);
@@ -813,7 +838,9 @@
       return;
     }
     portrait(p.type.k,b.x,b.y,1,p.action);
-    thought(b,p,focused);
+    if(p===caller){
+      pill(b.x-2,b.y+(b.row?92:-45),60,26,"통화 중","#ffce70","#152839",14);
+    }else thought(b,p,focused);
   }
   function drawPlayer() {
     const b = seatBox(state.focus);
@@ -871,12 +898,88 @@
     ctx.strokeStyle = "rgba(198,224,209,.14)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.stroke();
     text("\uC120\uD0DD\uD55C \uC2B9\uAC1D", 454, 632, 11, "#8fa3ad", 650);
     text(`${b.coach + 1}\uD638\uCC28 \u00b7 ${b.row === 0 ? "\uCC3D\uAC00" : "\uD1B5\uB85C"} ${b.col + 1}\uBC88`, 1222, 632, 11, "#9aadb3", 550, "right");
+    pill(846,650,98,30,"통화 중","#ffce70","#152839",15);
+    const seat=seatBox(caller.id);
+    text((seat.coach+1)+"호차  "+(seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
+    text("“"+caller.line+"”",846,700,19,"#fff3d8",700);
     portrait(p.type.k,462,640,.96,p.action);
     text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
-    text(`${p.type.item}  \u00b7  ${p.action===1?p.type.prep:actions[p.action]}`, 528, 692, 15, "#c5d4cd", 600);
+    text(`${p.type.item}  \u00b7  ${p===caller?"통화하고 있다":p.action===1?p.type.prep:actions[p.action]}`, 528, 692, 15, "#c5d4cd", 600);
 
   }
 
+  const lessons = [
+    {station:"종합운동장", title:"소지품부터 살펴봐",
+     hint:"오늘은 야구 경기 날! 야구공을 들고 짐을 챙기는 승객을 찾아봐.",
+     cards:[[0,1],[4,1],[2,3]], answer:1,
+     why:"야구팬이 내렸어. 같은 가방 그림이라도 역과 소지품이 어울리는지 확인해."},
+    {station:"신촌", title:"통화 속에서 목적지를 찾아봐",
+     hint:"노란 통화 표시를 확인해. 짐을 챙겨도 계속 타는 승객이 있어.",
+     cards:[[1,2],[3,1],[0,0]], answer:0,
+     why:"대학생은 신촌에서 만나기로 했어. 실전에서는 노란 표시와 같은 번호의 통화 내용을 읽어봐."},
+    {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
+     hint:"돌발 · 열차 지연으로 실전에서는 2초가 늘어나. 졸다가 문 쪽을 보는 승객을 찾아봐.",
+     cards:[[5,3],[8,0],[0,3]], answer:2,
+     why:"회사원이 졸다 깨서 문을 봤어. 실전에서는 다시 잠드는 승객도 있으니 다른 단서도 살펴봐."}
+  ];
+  let lesson;
+  function practice(step=0){
+    state.screen="practice";
+    lesson={step,focus:0,feedback:"",done:false,started:performance.now()};
+    toast.classList.remove("show");
+  }
+  function awake(){return lesson.step!==2 || performance.now()-lesson.started>=1600;}
+  function submitLesson(){
+    const q=lessons[lesson.step];
+    if(lesson.done){
+      if(lesson.step===lessons.length-1) startGame();
+      else practice(lesson.step+1);
+      return;
+    }
+    if(!awake()){lesson.feedback="잠깐! 누가 먼저 잠에서 깨는지 지켜봐.";return;}
+    lesson.done=lesson.focus===q.answer;
+    lesson.feedback=lesson.done?q.why:[
+      "가방 그림만으론 부족해. 유니폼과 야구공을 찾아봐.",
+      "문을 확인하는 행동은 페이크일 수 있어. 신촌에서 만나자는 말을 찾아봐.",
+      "처음부터 문을 본 승객과 새로 깨어난 승객을 구분해 봐."
+    ][lesson.step];
+  }
+  function drawPractice(){
+    drawBg();
+    const q=lessons[lesson.step], mint="#baf1cf", muted="#bfd0d7";
+    pill(87,52,186,38,"연습  0"+(lesson.step+1)+"  /  03","#344d58",mint,17);
+    text("시간 제한 없음   ·   점수와 기회에 영향 없음",295,71,16,muted,600);
+    pill(1000,52,192,38,"ESC   처음으로","#314651","#fff",16);
+    text(q.title,640,143,34,"#fffaf0",850,"center");
+    text(q.hint,640,193,19,muted,600,"center");
+    pill(514,225,252,43,"이번 역   "+q.station,"#176c53","#ffffff",21);
+    q.cards.forEach(([k,a],i)=>{
+      const x=130+i*350, active=lesson.focus===i;
+      const action=lesson.step===2 && i===2 && awake()?0:a;
+      ctx.fillStyle=active?"#345356":"#253844";
+      roundRect(ctx,x,298,320,238,20);ctx.fill();
+      if(active){ctx.strokeStyle=mint;ctx.lineWidth=3;ctx.stroke();}
+      text(String(i+1),x+26,325,18,muted,750);
+      portrait(k,x+104,337,2,action);
+      thought({x:x+132,y:361,row:0},{changed:-1,id:i,action},active);
+      text(passengerTypes[k].label+"  ·  "+passengerTypes[k].item,x+160,510,18,"#fff",700,"center");
+      if(lesson.step===1 && i===0)pill(x+216,314,85,30,"통화 중","#ffce70","#192d37",15);
+    });
+    const tip=lesson.step===1?"“신촌에서 만나자. 곧 도착해!”":"말풍선은 행동 단서야. 소지품과 함께 판단해 봐.";
+    text(lesson.feedback||tip,640,579,19,lesson.done?mint:"#ffdb96",650,"center");
+    pill(440,619,400,61,lesson.done?(lesson.step===2?"실전 시작   ↵":"다음 연습   →"):"자리 잡기   ↵",mint,"#162934",21);
+    text("← →  또는 클릭으로 선택     ·     Enter / E 로 확인",640,713,16,muted,600,"center");
+  }
+  function selectLesson(i){
+    if(!lesson.done){lesson.focus=(i+3)%3;lesson.feedback="";}
+  }
+  function practiceClick(x,y){
+    if(y>=52&&y<=90&&x>=1000&&x<=1192){state.screen="title";return;}
+    if(y>=619&&y<=680&&x>=440&&x<=840)submitLesson();
+    else if(y>=298&&y<=536)for(let i=0;i<3;i++){
+      if(x>=130+i*350&&x<=450+i*350)selectLesson(i);
+    }
+  }
   function drawTitle() {
     drawBg();
     ctx.save();
@@ -906,6 +1009,7 @@
     });
     ctx.fillStyle=role.color;roundRect(ctx,70,540,514,56,13);ctx.fill();
     text(role.verb+" 시작하기   →",327,568,19,"#142630",800,"center");
+    pill(350,95,234,42,"처음이라면?   연습하기  T","#365462","#dcfff2",16);
     text("기록 점수", 70, 653, 10, "#82959e", 600);
     text(String(state.savedBest).padStart(4, "0"), 70, 682, 19, "#e1eee4", 800);
     text("조작", 285, 653, 10, "#82959e", 600);
@@ -943,6 +1047,7 @@
       document.body.style.removeProperty("--outside");
       drawTitle();
     }
+    else if(state.screen==="practice") drawPractice();
     else if (state.screen === "play") { drawGameScene(); if(intro>0) dayCard(); }
     else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 "+role.verb+", 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
     else if (state.screen === "over") { drawGameScene(); drawOverlay(role.route+" 내내 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
@@ -968,6 +1073,8 @@
   }
 
   function activateAt(x, y) {
+    if(state.screen==="practice"){practiceClick(x,y);return;}
+    if(state.screen==="title" && x>=350&&x<=584&&y>=95&&y<=137){practice();return;}
     if(state.screen==="play" && intro>0) return;
     if (state.screen === "title") {
       if (y>=415 && y<=513) {
@@ -997,6 +1104,14 @@
     const key = ev.key.toLowerCase();
     if (key==="escape") { state.screen="title"; switchMusic(null); return; }
     if(ev.repeat && ["enter","e"," "].includes(key)) return;
+    if(state.screen==="title" && key==="t"){practice();return;}
+    if(state.screen==="practice"){
+      ev.preventDefault();
+      if(["arrowleft","a"].includes(key))selectLesson(lesson.focus-1);
+      if(["arrowright","d"].includes(key))selectLesson(lesson.focus+1);
+      if(["enter","e"," "].includes(key))submitLesson();
+      return;
+    }
     if(state.screen==="play" && intro>0){
       ev.preventDefault();
       if(key==="enter") advanceDoors(duration);
@@ -1022,5 +1137,6 @@
     else if (key === "enter" || key === "e" || key === " ") attemptSeat();
   });
 
+  if(location.hash==="#practice") practice();
   requestAnimationFrame(tick);
 })();
