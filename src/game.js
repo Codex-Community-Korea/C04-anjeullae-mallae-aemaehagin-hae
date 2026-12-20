@@ -14,15 +14,160 @@
     { code: "216", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc7a0\uc2e4\uc0c8\ub0b4", beforeCode: "217", after: "\uc7a0\uc2e4\ub098\ub8e8", afterCode: "215", transfer: [{ n: "8", color: "#E6186C" }] }
   ];
   const passengerTypes = [
-    { id: "office", label: "회사원", item: "서류 가방", icon: "▣", color: "#4a6980", destinations: ["강남", "종로3가", "홍대입구"] },
-    { id: "student", label: "학생", item: "전공책", icon: "▤", color: "#6b788d", destinations: ["신촌", "홍대입구", "종로3가"] },
-    { id: "camera", label: "나들이객", item: "카메라", icon: "▣", color: "#a37050", destinations: ["홍대입구", "잠실", "신촌"] },
-    { id: "shopper", label: "쇼핑객", item: "쇼핑백", icon: "▱", color: "#9a6b72", destinations: ["잠실", "홍대입구", "종로3가"] },
-    { id: "gym", label: "운동인", item: "운동 가방", icon: "◉", color: "#567b70", destinations: ["강남", "잠실", "신촌"] },
-    { id: "coffee", label: "직장인", item: "텀블러", icon: "▯", color: "#92745b", destinations: ["종로3가", "강남", "홍대입구"] }
-  ];
+  {
+    "k": 0,
+    "id": "office",
+    "label": "회사원",
+    "item": "서류가방",
+    "color": "#526da3",
+    "destinations": [
+      "강남",
+      "종로3가",
+      "홍대입구"
+    ],
+    "prep": "가방을 챙긴다"
+  },
+  {
+    "k": 1,
+    "id": "student",
+    "label": "대학생",
+    "item": "전공책",
+    "color": "#477ac9",
+    "destinations": [
+      "신촌",
+      "홍대입구",
+      "종로3가"
+    ],
+    "prep": "책을 덮는다"
+  },
+  {
+    "k": 2,
+    "id": "camera",
+    "label": "사진작가",
+    "item": "카메라",
+    "color": "#d79444",
+    "destinations": [
+      "홍대입구",
+      "잠실",
+      "신촌"
+    ],
+    "prep": "렌즈를 정리한다"
+  },
+  {
+    "k": 3,
+    "id": "shopper",
+    "label": "쇼핑객",
+    "item": "쇼핑백",
+    "color": "#ca527e",
+    "destinations": [
+      "잠실",
+      "홍대입구",
+      "종로3가"
+    ],
+    "prep": "쇼핑백을 모은다"
+  },
+  {
+    "k": 4,
+    "id": "gym",
+    "label": "야구팬",
+    "item": "야구공",
+    "color": "#f6efe6",
+    "destinations": [
+      "잠실",
+      "강남"
+    ],
+    "prep": "모자를 고쳐 쓴다"
+  },
+  {
+    "k": 5,
+    "id": "casual",
+    "label": "일반승객",
+    "item": "헤드폰",
+    "color": "#738397",
+    "destinations": [
+      "홍대입구",
+      "강남",
+      "신촌",
+      "종로3가",
+      "잠실"
+    ],
+    "prep": "헤드폰을 뺀다"
+  },
+  {
+    "k": 6,
+    "id": "dev",
+    "label": "개발자",
+    "item": "노트북",
+    "color": "#6556a4",
+    "destinations": [
+      "강남",
+      "종로3가"
+    ],
+    "prep": "노트북을 닫는다"
+  },
+  {
+    "k": 7,
+    "id": "art",
+    "label": "미대생",
+    "item": "화구통",
+    "color": "#e86654",
+    "destinations": [
+      "홍대입구",
+      "신촌"
+    ],
+    "prep": "화구통을 챙긴다"
+  },
+  {
+    "k": 8,
+    "id": "tour",
+    "label": "여행객",
+    "item": "캐리어",
+    "color": "#31a7aa",
+    "destinations": [
+      "홍대입구",
+      "종로3가",
+      "잠실"
+    ],
+    "prep": "손잡이를 뽑는다"
+  },
+  {
+    "k": 9,
+    "id": "med",
+    "label": "의료인",
+    "item": "구급가방",
+    "color": "#41af99",
+    "destinations": [
+      "신촌",
+      "잠실"
+    ],
+    "prep": "가방을 당긴다"
+  },
+  {
+    "k": 10,
+    "id": "music",
+    "label": "버스커",
+    "item": "기타",
+    "color": "#a2444b",
+    "destinations": [
+      "홍대입구",
+      "종로3가"
+    ],
+    "prep": "기타를 고쳐 멘다"
+  },
+  {
+    "k": 11,
+    "id": "flower",
+    "label": "꽃집직원",
+    "item": "꽃다발",
+    "color": "#438351",
+    "destinations": [
+      "강남",
+      "잠실"
+    ],
+    "prep": "꽃을 품에 안는다"
+  }
+];
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
-  const actionIcon = ["↗", "⌑", "▣", "z"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
   const daySeconds = [10, 9, 8, 7, 6];
   const successArt = new Image();
@@ -30,6 +175,17 @@
   const failureArt = new Image();
   failureArt.src = "assets/commute-fail.png";
 
+  const roles = [
+    {name:"대학생", route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
+    {name:"직장인", route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
+  ];
+  let role = roles[1];
+  function chooseRole(index) {
+    role = roles[index];
+    document.querySelector(".top-note").lastChild.textContent = " " + role.route + " 생존 훈련";
+    document.title = role.route + " · 앉을래 말래, 애매하긴 해";
+  }
+  chooseRole(1);
   const state = {
     screen: "title", day: 0, score: 0, misses: 0, stop: 0,
     timeLeft: 10, focus: 0, passengers: [], lastTick: 0,
@@ -70,7 +226,10 @@
       const type = pick(passengerTypes);
       const destination = pick(type.destinations);
       const isTarget = destination === targetStation;
-      const action = Math.random() < (isTarget ? .68 : .30) ? pick([0, 1]) : pick([2, 3]);
+      const fake = .12 + state.day * .04 + ([3,8].includes(type.k) ? .16 : 0);
+      const action = Math.random() < (isTarget ? .82 : fake)
+        ? (Math.random() < (type.k===8 ? .85 : type.k===3 ? .15 : .45) ? 0 : 1)
+        : (Math.random() < ([1,9].includes(type.k) ? .75 : .25) ? 3 : 2);
       return { type, destination, action, id: i, left: false };
     });
     if (!state.passengers.some(p => p.destination === targetStation)) {
@@ -79,6 +238,15 @@
       chosen.type = pick(candidates);
       chosen.destination = targetStation;
       chosen.action = Math.random() < .68 ? pick([0, 1]) : pick([2, 3]);
+    }
+    // Stagger transitions, preserving the sampled final clue and destination.
+    for (const p of state.passengers) {
+      p.changed = -1;
+      if (Math.random() < .4) {
+        p.nextAction = p.action;
+        p.action = p.action < 2 ? pick([2,3]) : (p.action===2 ? 3 : 2);
+        p.changeAt = state.timeLeft * (.42 + Math.random()*.36);
+      }
     }
     state.focus = rand(28);
     state.lastTick = performance.now();
@@ -162,7 +330,7 @@
   }
   function drawHud() {
     ctx.fillStyle = "rgba(8,14,22,.34)"; ctx.fillRect(0, 0, W, 76);
-    text("출근길", 36, 25, 11, "#8ea1ac", 700);
+    text(role.route, 36, 25, 15, role.color, 700);
     text(dayNames[state.day], 36, 50, 20, "#f4f5f1", 800);
     const progressX = 147, progressW = 260;
     for (let i = 0; i < 5; i++) {
@@ -171,7 +339,6 @@
       roundRect(ctx, x, 39, 37, 4, 2); ctx.fill();
       text(["월", "화", "수", "목", "금"][i], x + 18, 57, 9, i === state.day ? "#f3f2e9" : "#7d8a95", 600, "center");
     }
-    text("\uC774\uBC88 \uC5ED", 520, 39, 14, "#c4f0d2", 750);
     text("\uD0D0\uC0C9 \uC2DC\uAC04", 640, 18, 10, "#8ea1ac", 600, "center");
     text(`${Math.ceil(state.timeLeft)}\uCD08`, 640, 40, 18, state.timeLeft <= 3 ? "#ffad68" : "#f4f5f1", 800, "center");
     ctx.fillStyle = "#283946"; roundRect(ctx, 568, 57, 144, 5, 3); ctx.fill();
@@ -246,29 +413,107 @@
       ctx.fillStyle = "#334853"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
     }
   }
-  function drawItemIcon(type, cx, cy, size) {
-    const scale = size / 28;
-    ctx.save(); ctx.translate(cx - 14 * scale, cy - 14 * scale); ctx.scale(scale, scale);
-    ctx.fillStyle = type.color; ctx.beginPath(); ctx.arc(14, 14, 13.4, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fff9ed"; ctx.fillStyle = "#fff9ed"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    if (type.id === "office") {
-      roundRect(ctx, 5, 10, 18, 12, 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(10, 7); ctx.lineTo(18, 7); ctx.lineTo(18, 10); ctx.moveTo(5, 15); ctx.lineTo(23, 15); ctx.moveTo(12, 15); ctx.lineTo(12, 17); ctx.lineTo(16, 17); ctx.lineTo(16, 15); ctx.stroke();
-    } else if (type.id === "student") {
-      ctx.beginPath(); ctx.moveTo(5, 8); ctx.quadraticCurveTo(10, 7, 14, 10); ctx.quadraticCurveTo(18, 7, 23, 8); ctx.lineTo(23, 21); ctx.quadraticCurveTo(18, 20, 14, 23); ctx.quadraticCurveTo(10, 20, 5, 21); ctx.closePath(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(14, 22); ctx.moveTo(8, 12); ctx.lineTo(11, 13); ctx.moveTo(17, 13); ctx.lineTo(20, 12); ctx.stroke();
-    } else if (type.id === "camera") {
-      roundRect(ctx, 5, 10, 18, 12, 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(9, 10); ctx.lineTo(11, 7); ctx.lineTo(17, 7); ctx.lineTo(19, 10); ctx.stroke();
-      ctx.beginPath(); ctx.arc(14, 16, 4, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(14, 16, 1, 0, Math.PI * 2); ctx.fill();
-    } else if (type.id === "shopper") {
-      roundRect(ctx, 6, 11, 16, 12, 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(10, 12); ctx.quadraticCurveTo(10, 6, 14, 6); ctx.quadraticCurveTo(18, 6, 18, 12); ctx.stroke();
-    } else if (type.id === "gym") {
-      ctx.beginPath(); ctx.moveTo(7, 14); ctx.lineTo(21, 14); ctx.moveTo(9, 10); ctx.lineTo(9, 18); ctx.moveTo(6, 11); ctx.lineTo(6, 17); ctx.moveTo(19, 10); ctx.lineTo(19, 18); ctx.moveTo(22, 11); ctx.lineTo(22, 17); ctx.stroke();
-    } else {
-      roundRect(ctx, 8, 9, 12, 15, 3); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(7, 8); ctx.lineTo(21, 8); ctx.moveTo(10, 6); ctx.lineTo(18, 6); ctx.moveTo(11, 13); ctx.lineTo(17, 13); ctx.stroke();
+  // Portraits use a shared 56 x 78 seat coordinate system.
+  function portrait(k,x,y,scale,action=-1) {
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+    const ink="#192336", white="#fff6dd", skin=["#ffd0a7","#f3af83","#c98260"][k%3];
+    const hair=["#302634","#753f36","#402c2d","#aa5137"][k%4];
+    const coat=passengerTypes[k].color;
+    function box(x,y,w,h,c,r=2){ctx.fillStyle=c;roundRect(ctx,x,y,w,h,r);ctx.fill();}
+    function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+    function line(x,y,u,v,c,w=2){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();}
+    for(const a of [-1,1]){
+      box(22+a*10,57,12,17,"#38475e",5);box(21+a*10,69,14,6,white,3);
+    }
+    if([1,3,7,11].includes(k))box(10,9,36,43,hair,14);
+    box(7,34,42,31,coat,12);
+    box(14,38,28,25,"#ffffff24",8);
+    if(k===0){line(22,37,28,48,white,5);line(34,37,28,48,white,5);line(28,42,28,54,"#ff6156",4);}
+    if(k===4)for(let i=16;i<44;i+=6)box(i,40,2,20,"#375996");
+    if(k===9) {box(13,42,11,4,white);box(17,39,3,10,white);}
+    ctx.save();ctx.translate(action===0?4:0,action===3?4:0);
+    if(action===3){ctx.translate(28,24);ctx.rotate(.23+.08*Math.sin(state.timeLeft*3+x));ctx.translate(-28,-24);}
+    dot(28,21,17,hair);dot(13,26,4,skin);dot(43,26,4,skin);box(13,12,30,27,skin,12);
+    box(12,6,32,12,hair,6);line(15,19,24,12,hair,6);
+    if([2,4,7,8,10].includes(k)){
+      box(11,4,34,13,coat,7);box(k===4?17:7,13,k===4?34:42,5,k===7?"#ef635d":coat,3);
+      if(k===4)text("S",28,10,10,ink,900,"center");
+      if(k===7)dot(32,4,3,"#ef635d");
+    }
+    for(let a of [-1,1]){
+      const u=28+a*7;
+      if([1,6,0].includes(k)){dot(u,25,6,ink);dot(u,25,4.6,skin);box(26,24,4,2,ink);}
+      if(action===3)line(u-2,26,u+2,26,ink);
+      else dot(u+(action===0?2:0),action===2?27:25,1.8,ink);
+      box(u-3,30,6,2,"#e98069");
+      if(k===5||k===10)box(24+a*16,18,8,14,"#ffbc51",4);
+    }
+    line(27,33,29,33,ink,1.4);ctx.restore();
+    ctx.save();ctx.translate(0,action===1?-5:0);
+    switch(k){
+      case 0:box(22,46,13,9,ink);box(11,50,34,17,"#995333");box(11,50,34,8,"#c98149");box(26,56,5,5,"#ffd566");break;
+      case 1:for(let a of [0,1]){box(10+a*18,48,18,18,"#4abdac");box(11+a*18,47,15,16,white);for(let j=51;j<61;j+=4)box(14+a*18,j,9,1,"#9d998a");}break;
+      case 2:box(11,48,34,19,ink,4);box(13,49,30,5,white);dot(29,58,10,ink);dot(29,58,7,"#85cece");dot(29,58,5,"#284471");dot(31,56,2,white);break;
+      case 3:for(let a of [0,1]){let u=8+a*17;box(u+4,43+a*4,12,13,white,6);box(u+6,45+a*4,8,10,coat);box(u,49+a*4,21,17,a?"#ffca45":"#fd5378");}break;
+      case 4:line(40,63,49,30,"#f6c574",6);dot(20,56,11,white);for(let a of [-1,1])line(20+a*5,50,20+a*3,62,"#d54440");break;
+      case 5:box(19,43,18,24,ink,4);box(21,45,14,18,"#98dcee");dot(28,54,3,white);break;
+      case 6:box(10,45,36,21,"#a7bbca",3);dot(28,55,4,white);box(7,63,42,4,"#e1eef9");break;
+      case 7:line(44,65,49,23,white,8);line(45,59,48,31,"#324453",8);dot(22,55,13,"#ffdc94");["#ff5749","#359aac","#459b54"].forEach((c,i)=>dot(15+i*6,54-i%2*5,3,c));dot(26,60,3,ink);break;
+      case 8:box(21,40,14,18,ink);box(24,43,8,10,coat);box(12,48,32,21,"#ffb238",5);for(let j=18;j<43;j+=7)box(j,51,3,15,"#da7727");box(28,53,10,6,white);break;
+      case 9:box(12,48,32,20,white,4);box(20,56,16,4,"#ed5050");box(26,50,4,16,"#ed5050");break;
+      case 10:line(23,59,51,27,"#cb844d",6);dot(18,60,11,"#f1a149");dot(26,52,9,"#f1a149");dot(23,55,5,ink);line(26,52,50,26,white,1);break;
+      case 11:for(let j=0;j<5;j++){let u=12+j*8,v=51-j%2*6;line(u,v,28,68,"#67b668",4);dot(u,v,7,j%2?"#ffd34e":"#ff6687");dot(u,v,2,white);}line(23,62,33,62,white,4);
+    }
+    ctx.restore();
+    if(action===2 && k!==5){
+      box(3,39,13,19,3===k?"#342337":ink,3);
+      box(5,41,9,13,"#9edfff");
+    }
+    dot(10,action===1?52:58,4,skin);dot(46,action===1?52:58,4,skin);
+    ctx.restore();
+  }
+  function thought(b,p,focused) {
+    const age = p.changed - state.timeLeft;
+    const dir = b.row ? -1 : 1;
+    const phase = (daySeconds[state.day]-state.timeLeft)*3+p.id;
+    ctx.save();
+    ctx.translate(b.x+28,b.y+(b.row?110:-32));
+    const pop = 1 + (age>=0 && age<.4 ? .12*Math.sin(age*7.854) : 0);
+    ctx.scale(pop,pop);
+    function circle(x,y,r,c){
+      ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    function rect(x,y,w,h,r,c){
+      ctx.fillStyle=c;roundRect(ctx,x,y,w,h,r);ctx.fill();
+    }
+    const paper=focused?"#a5ffce":"#fff9ea", ink="#20324b";
+    circle(-8,dir*18,3.4,paper);circle(-4,dir*23,1.9,paper);
+    rect(-24,-9,48,21,11,paper);
+    circle(-11,-3,11,paper);circle(1,-5,11,paper);circle(13,-2,10,paper);
+    switch(p.action){
+      case 0:
+        rect(4,-11,13,20,2,ink);
+        rect(6,-9,9,16,1,"#69b8b3");
+        rect(10,-9,1.6,16,0,ink);
+        for(const x of [-14,-5]){
+          rect(x-4,-7,9,14,5,ink);
+          rect(x-2.5,-5.5,6,11,3,"white");
+          circle(x+1.2+Math.sin(phase)*.6,0,2.6,ink);
+        }
+        break;
+      case 1:
+        rect(-9,-10,15,10,4,ink);rect(-6,-8,9,6,2,paper);
+        rect(-15,-5,27,15,4,ink);rect(-13,-3,23,11,2,"#ed9553");
+        rect(-13,1,23,2,1,ink);rect(-4,0,5,5,1,"#fff1aa");
+        text("✦",14,-6,13,"#bd5831",900,"center");
+        break;
+      case 2:
+        rect(-14,-11,14,21,3,ink);rect(-12,-8,10,14,1,"#9ecbff");
+        rect(-5,-8,22,13,5,"#3367b9");
+        for(let j=0;j<3;j++)circle(j*5+1,-1-Math.max(0,Math.sin(phase*2-j))*2,1.6,"white");
+        break;
+      case 3:
+        for(let j=0;j<3;j++)text("Z",-11+j*11,4-j*4+Math.sin(phase+j),11+j*3,"#61569e",900,"center");
     }
     ctx.restore();
   }
@@ -279,34 +524,25 @@
     ctx.fillStyle = focused ? "rgba(189,239,207,.19)" : "#3d525c";
     roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.fill();
     if (focused) {
-      ctx.strokeStyle = "#c2f0d2"; ctx.lineWidth = 1.5; roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.stroke();
+      ctx.strokeStyle = "#c2f0d2"; ctx.lineWidth = 3; roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.stroke();
     }
     ctx.fillStyle = seatColor; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.fill();
     ctx.strokeStyle = "rgba(177,198,225,.36)"; ctx.lineWidth = 1; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.08)"; roundRect(ctx, b.x + 8, b.y + 13, b.w - 16, 5, 3); ctx.fill();
-    const center = b.x + b.w / 2, headY = b.y + 26;
-    ctx.fillStyle = ["#dbb796", "#c99a78", "#e1b994", "#b98268", "#d8ad8a"][i % 5];
-    ctx.beginPath(); ctx.arc(center, headY, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = i % 3 === 0 ? "#293640" : "#51443d";
-    ctx.beginPath(); ctx.arc(center, headY - 4, 9, Math.PI, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = p.type.color; roundRect(ctx, center - 16, headY + 11, 32, 22, 9); ctx.fill();
-    ctx.strokeStyle = "rgba(236,240,226,.25)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(center - 9, headY + 16); ctx.lineTo(center - 10, headY + 28); ctx.moveTo(center + 9, headY + 16); ctx.lineTo(center + 10, headY + 28); ctx.stroke();
-    // Large pictograms make each passenger's carried item readable at a glance.
-    drawItemIcon(p.type, b.x + b.w - 8, b.y + b.h - 12, 28);
-    if (focused) {
-      ctx.fillStyle = "#d5f5dc"; roundRect(ctx, center - 3, b.y - 15, 6, 6, 3); ctx.fill();
-    }
+    portrait(p.type.k,b.x,b.y,1,p.action);
+    thought(b,p,focused);
   }
   function drawPlayer() {
     const b = seatBox(state.focus);
-    const px = b.x + b.w / 2, py = b.row === 0 ? b.y + 99 : b.y - 19;
+    const px = b.x + b.w / 2, py = b.row === 0 ? b.y + 123 : b.y - 34;
     ctx.fillStyle = "rgba(7,13,19,.4)"; ctx.beginPath(); ctx.ellipse(px, py + 15, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#f4b377"; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f0eee4"; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
+    ctx.fillStyle = role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
     ctx.fillStyle = "#243845"; roundRect(ctx, px - 9, py + 19, 7, 9, 3); ctx.fill(); roundRect(ctx, px + 2, py + 19, 7, 9, 3); ctx.fill();
     ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
-    pill(px - 24, py - 38, 48, 17, "나", "#f0b477", "#1b2732", 9);
+    ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
+    roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
+    pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
   }
   function drawGameScene() {
     drawBg(); drawHud(); drawStation(); drawCoach(0); drawCoach(1);
@@ -323,33 +559,41 @@
     ctx.strokeStyle = "rgba(198,224,209,.14)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.stroke();
     text("\uC120\uD0DD\uD55C \uC2B9\uAC1D", 454, 632, 11, "#8fa3ad", 650);
     text(`${b.coach + 1}\uD638\uCC28 \u00b7 ${b.row === 0 ? "\uCC3D\uAC00" : "\uD1B5\uB85C"} ${b.col + 1}\uBC88`, 1222, 632, 11, "#9aadb3", 550, "right");
-    drawItemIcon(p.type, 490, 676, 48);
+    portrait(p.type.k,462,640,.96,p.action);
     text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
-    text(`${p.type.item}  \u00b7  ${actions[p.action]}`, 528, 692, 15, "#c5d4cd", 600);
+    text(`${p.type.item}  \u00b7  ${p.action===1?p.type.prep:actions[p.action]}`, 528, 692, 15, "#c5d4cd", 600);
+
   }
 
   function drawTitle() {
     drawBg();
     ctx.save();
     ctx.fillStyle = "rgba(210,233,218,.035)"; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 7; i++) {
-      const x = 718 + (i % 4) * 127, y = 135 + Math.floor(i / 4) * 160;
-      ctx.fillStyle = "rgba(192,222,207,.08)"; roundRect(ctx, x, y, 94, 134, 16); ctx.fill();
-      ctx.fillStyle = "rgba(203,228,212,.12)"; ctx.beginPath(); ctx.arc(x + 47, y + 47, 19, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(203,228,212,.13)"; roundRect(ctx, x + 23, y + 72, 48, 44, 14); ctx.fill();
-    }
+    passengerTypes.forEach((t,i)=>{
+      const x=680+i%4*134,y=99+Math.floor(i/4)*183;
+      ctx.fillStyle="#243946";roundRect(ctx,x,y,122,167,16);ctx.fill();
+      portrait(i,x+19,y+7,1.5);
+      text(t.label,x+61,y+144,16,"#e1eee4",700,"center");
+    });
     ctx.restore();
     pill(69, 100, 145, 28, "MORNING RUSH · 01", "rgba(185,239,207,.12)", "#c0efd0", 10);
     text("앉을래 말래,", 67, 207, 50, "#f2f3ed", 850);
     text("애매하긴 해", 67, 267, 50, "#c5efcf", 850);
-    text("빈자리를 기다리는 사람들 사이", 71, 329, 17, "#c5d1ce", 500);
+    text(role.line, 71, 329, 17, "#c5d1ce", 500);
     text("누가 다음 역에서 내릴지 맞혀보세요.", 71, 357, 17, "#c5d1ce", 500);
-    ctx.fillStyle = "rgba(224,239,228,.06)"; roundRect(ctx, 70, 407, 514, 95, 13); ctx.fill();
-    text("월요일부터 금요일까지, 자리를 향한 눈치 싸움.", 91, 433, 14, "#e8eee6", 700);
-    text("승객의 소지품과 행동을 관찰하고 먼저 자리를 선점하세요.", 91, 463, 12, "#a6b9b4", 500);
-    ctx.fillStyle = "#c0edcd"; roundRect(ctx, 70, 542, 202, 54, 12); ctx.fill();
-    text("출근 시작하기", 171, 569, 15, "#142630", 800, "center");
-    text("ENTER", 294, 569, 9, "#7f9499", 700);
+    text("오늘의 주인공",70,395,14,"#d2e0df",700);
+    text("← → 선택    ·    ENTER 시작",584,395,13,"#adc1c7",600,"right");
+    roles.forEach((r,i)=>{
+      const x=70+i*264, active=r===role;
+      ctx.fillStyle=active?r.color:"#253946";
+      roundRect(ctx,x,415,250,98,15);ctx.fill();
+      portrait(r.avatar,x+14,424,1);
+      text(r.name,x+86,448,21,active?"#142630":"#e7f0ee",800);
+      text(r.route,x+86,480,16,active?"#305466":r.color,650);
+      if(active) pill(x+188,430,48,24,"선택","#203949",r.color,12);
+    });
+    ctx.fillStyle=role.color;roundRect(ctx,70,540,514,56,13);ctx.fill();
+    text(role.verb+" 시작하기   →",327,568,19,"#142630",800,"center");
     text("기록 점수", 70, 653, 10, "#82959e", 600);
     text(String(state.savedBest).padStart(4, "0"), 70, 682, 19, "#e1eee4", 800);
     text("조작", 285, 653, 10, "#82959e", 600);
@@ -380,17 +624,25 @@
     if (secondary) text(secondary, 640, 523, 11, "#879ca3", 500, "center");
     ctx.fillStyle = color; roundRect(ctx, 528, 565, 224, 48, 11); ctx.fill();
     text(buttonText, 640, 589, 14, "#182a34", 800, "center");
+    text("ESC  \u00b7  \uC5ED\uD560 \uB2E4\uC2DC \uC120\uD0DD", 640, 632, 10, "#879ca3", 500, "center");
   }
   function render() {
     if (state.screen === "title") drawTitle();
     else if (state.screen === "play") drawGameScene();
-    else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 출근, 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
-    else if (state.screen === "over") { drawGameScene(); drawOverlay("오늘도 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
+    else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 "+role.verb+", 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
+    else if (state.screen === "over") { drawGameScene(); drawOverlay(role.route+" 내내 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
   }
   function tick(now) {
     if (state.screen === "play") {
       const dt = Math.min(100, now - state.lastTick); state.lastTick = now;
       state.timeLeft -= dt / 1000;
+      for (const p of state.passengers) {
+        if (p.nextAction !== undefined && state.timeLeft <= p.changeAt) {
+          p.action = p.nextAction;
+          p.changed = state.timeLeft;
+          delete p.nextAction;
+        }
+      }
       if (state.timeLeft <= 0) { state.timeLeft = 0; attemptSeat(); }
     }
     render(); requestAnimationFrame(tick);
@@ -398,7 +650,11 @@
 
   function activateAt(x, y) {
     if (state.screen === "title") {
-      if (x > 30 && x < 630 && y > 500 && y < 625) startGame();
+      if (y>=415 && y<=513) {
+        if(x>=70 && x<=320) chooseRole(0);
+        if(x>=334 && x<=584) chooseRole(1);
+      }
+      if(x>=70 && x<=584 && y>=540 && y<=596) startGame();
       return;
     }
     if (state.screen === "clear" || state.screen === "over") {
@@ -419,6 +675,11 @@
   });
   window.addEventListener("keydown", ev => {
     const key = ev.key.toLowerCase();
+    if (key==="escape") { state.screen="title"; return; }
+    if (state.screen==="title") {
+      if (["arrowleft","a","1"].includes(key)) chooseRole(0);
+      if (["arrowright","d","2"].includes(key)) chooseRole(1);
+    }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) ev.preventDefault();
     if (state.screen === "title") {
       if (key === "enter" || key === " ") startGame();
