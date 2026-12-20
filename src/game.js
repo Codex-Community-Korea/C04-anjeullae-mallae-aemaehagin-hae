@@ -243,7 +243,7 @@
 ];
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
-  const baseSeconds = 15, hintSeconds = 5;
+  const roundSeconds = 10, hintSeconds = 5;
   const roles = [
     {name:"대학생", route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
     {name:"직장인", route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
@@ -257,7 +257,7 @@
   chooseRole(1);
   const state = {
     screen: "title", day: 0, score: 0, misses: 0,
-    timeLeft: baseSeconds, focus: 0, passengers: [], lastTick: 0,
+    timeLeft: roundSeconds, focus: 0, passengers: [], lastTick: 0,
     result: null, savedBest: Number(localStorage.getItem("sitBest") || 0), flash: 0,
     hover: -1, clickButton: null, help: false
   };
@@ -283,7 +283,7 @@
   let remainingStations = [];
   let currentStation;
   let previousStart;
-  let eventDays=[], roundSeconds=baseSeconds, caller;
+  let eventDays=[], caller;
   function assignSpecials(){
     const riders=state.passengers;
     const pool=pick([true,false])?riders.filter(p=>p.destination===currentStation.name)
@@ -309,7 +309,6 @@
     if (remainingStations.length === stationPool.length) previousStart = currentStation;
     remainingStations.splice(remainingStations.indexOf(currentStation), 1);
     state.event=eventDays[state.day];
-    roundSeconds=baseSeconds+(state.event==="delay"?2:0);
     fillCar();
     commotion=null;
     villain=villainSchedule.get(state.day);
@@ -373,15 +372,14 @@
   function startGame() {
     villainSchedule.clear();
     const availableDays=[1,2,3];
-    for(const guest of villains){
-      if(Math.random()<0.5){
-        const [day]=availableDays.splice(rand(availableDays.length),1);
-        villainSchedule.set(day,guest);
-      }
+    const guests=Math.random()<0.5?[pick(villains)]:villains;
+    for(const guest of guests){
+      const [day]=availableDays.splice(rand(availableDays.length),1);
+      villainSchedule.set(day,guest);
     }
     switchMusic("ride");
     shuffleWeek(); intro=0; raceDay=rand(dayNames.length);
-    eventDays=[null,null,"delay","crowd",null];
+    eventDays=[null,null,null,"crowd",null];
     for(let i=4;i>2;i--){
       const j=2+rand(i-1);
       [eventDays[i],eventDays[j]]=[eventDays[j],eventDays[i]];
@@ -397,31 +395,21 @@
   const specialIndex=passengerTypes.length;
   const villainSchedule=new Map();
   const villains=[
-    {label:"단소 빌런",race:true,draw:drawVillain,
-      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","단소로 주변 승객을 놀라게 해요"],[2,"공략","빈자리 클릭 → 준비 후 Space 연타!"]]},
-    {label:"댄싱 머신",race:false,draw:drawPerformer,
-      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","춤으로 주변 승객의 시선을 끌어요"],[2,"공략","빈자리를 클릭하면 경쟁 없이 착석!"]]}
+    {label:"단소 빌런",draw:drawVillain,
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","단소로 주변 승객을 놀라게 해요"],[2,"공략","자동 경쟁 · 시작 신호 후 Space 연타!"]]},
+    {label:"댄싱 머신",draw:drawPerformer,
+      details:[[0,"등장","화~목 중 무작위 · 주 최대 1회"],[1,"행동","춤으로 주변 승객의 시선을 끌어요"],[2,"공략","자동 경쟁 · 시작 신호 후 Space 연타!"]]}
   ];
   let commotion=null, villain=null, sceneAge=0;
-  const vacant=()=>commotion!==null && sceneAge>=2 && !commotion.taken && !commotion.vacated;
+  const villainPending=()=>commotion!==null && !commotion.vacated;
   const levels=[
-    {label:"월",goal:11,hints:3,fakes:0,seconds:1.8},
-    {label:"화",goal:13,hints:2,fakes:1,seconds:1.6},
-    {label:"수",goal:15,hints:2,fakes:2,seconds:1.4},
-    {label:"목",goal:17,hints:1,fakes:2,seconds:1.2},
-    {label:"금",goal:19,hints:1,fakes:2,seconds:1.0}
+    {label:"월",goal:14,hints:3,fakes:0,seconds:1.8},
+    {label:"화",goal:16,hints:2,fakes:1,seconds:1.6},
+    {label:"수",goal:18,hints:2,fakes:2,seconds:1.4},
+    {label:"목",goal:20,hints:1,fakes:2,seconds:1.2},
+    {label:"금",goal:22,hints:1,fakes:2,seconds:1.0}
   ];
   const readyMs=1700;
-  function canClaim(){
-    return state.screen==="play" && !duel && !transfer && !intro && vacant();
-  }
-  function claimVacancy(){
-    if(!canClaim())return;
-    state.focus=commotion.id;
-    commotion.vacated=true;
-    if(!villain.race){attemptSeat();return;}
-    startDuel();
-  }
   function startDuel(){
     if(!selectedPassenger().vacated)raceDay=-1;
     selectedPassenger().raced=true;
@@ -479,7 +467,7 @@
   function attemptSeat(lost=false) {
     if (state.screen !== "play" || intro>0) return;
     const p = selectedPassenger();
-    if(p===commotion && vacant()){claimVacancy();return;}
+    if(villainPending())return;
     state.flash = 1;
     if(p.taken && state.timeLeft>0){showToast("이미 찬 자리예요. 다른 승객을 선택하세요.");return;}
     if(lost)p.taken=true;
@@ -590,10 +578,10 @@
       ctx.fillStyle = line.color; ctx.beginPath(); ctx.arc(x + 10, 117, 10, 0, Math.PI * 2); ctx.fill();
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
-    const eventLabel=state.event==="delay"?"열차 지연   ·   탐색 시간 +2초":
+    const eventLabel=
       state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  하차 동작 "+levels[state.day].hints+"회";
-    if(commotion && !commotion.vacated){
-      const hint=vacant()?(villain.race?"빈자리 클릭 또는 B → Space 연타!":"모두 한눈판 사이! 빈자리 클릭 또는 B로 바로 착석"):"주변 승객을 주목하세요!";
+    if(villainPending()){
+      const hint="곧 자리 경쟁 시작! 신호가 나오면 Space 연타!";
       pill(281,179,718,26,villain.label+" 등장  ·  "+hint,"#ffdc91","#152838",16);
     }
     else pill(281,181,718,23,"난이도 "+(state.day+1)+" / 5    ·    "+eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
@@ -1010,9 +998,9 @@
       pill(b.x-3,b.y+58,62,21,"착석 완료","#ff9c85","#172631",11);
       return;
     }
-    if(focused && (duel || intro>closed || state.screen==="clear"))return;
+    if(focused && (intro>closed || state.screen==="clear" || (duel && !p.vacated)))return;
     if(p===commotion && sceneAge>1.3){
-      if(vacant()){
+      if(p.vacated){
         ctx.strokeStyle="#ffdb75";ctx.lineWidth=3;
         roundRect(ctx,b.x,b.y,b.w,b.h,9);ctx.stroke();
         pill(b.x-2,b.y+25,60,27,"빈자리","#ffdb75","#18283a",14);
@@ -1186,11 +1174,6 @@
       text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 5초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
     }
     if(p.taken){text("이미 자리를 잡은 승객",466,680,20,"#ffa28c",700);return;}
-    if(p===commotion && vacant()){
-      text(villain.label+" 옆 빈자리",466,658,21,"#ffdc91",800);
-      text(villain.race?"Space로 경쟁 시작 · 승리 시 100점":"Space로 바로 착석 · 100점",466,692,16,"#fff",600);
-      return;
-    }
     portrait(p.type.k,462,640,.96,p.action);
     text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
     text(`${p.type.item}  \u00b7  ${(p===caller?"통화하고 있다":p.action===1?p.type.prep:actions[p.action])}`, 528, 692, 15, "#c5d4cd", 600);
@@ -1207,7 +1190,7 @@
      cards:[[1,2],[3,1],[0,0]], answer:0,
      why:"대학생은 신촌에서 만나기로 했어. 실전에서는 5초가 남으면 하단에 통화 내용이 떠."},
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
-     hint:"돌발 · 열차 지연으로 실전에서는 2초가 늘어나. 졸다가 문 쪽을 보는 승객을 찾아봐.",
+     hint:"실전 탐색 시간은 10초야. 졸다가 문 쪽을 보는 승객을 찾아봐.",
      cards:[[5,3],[8,0],[0,3]], answer:2,
      why:"회사원이 졸다 깨서 문을 봤어. 실전에서는 다시 잠드는 승객도 있으니 다른 단서도 살펴봐."}
   ];
@@ -1296,7 +1279,7 @@
     ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
     ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 기울이면 하차 신호! 주 후반엔 더 드물어.","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
     ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","자리 경쟁과 빌런","주 1회 첫 정답은 Space 연타! 빌런 빈자리는 클릭 또는 B.","단소 빌런은 3초간 연타로 경쟁하고 댄싱 머신은 바로 앉아."],
+    ["04","자리 경쟁과 빌런","주 1회 일반 경쟁 외에 빌런이 등장할 때마다 자동 경쟁!","시작 신호가 나오면 3초 동안 Space를 연타해."],
     ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
     ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
   ];
@@ -1376,7 +1359,7 @@
     ctx.fillStyle = "rgba(210,233,218,.035)"; ctx.fillRect(0, 0, W, H);
     drawRoster();
     ctx.restore();
-    pill(69, 100, 145, 28, "MORNING RUSH · 01", "rgba(185,239,207,.12)", "#c0efd0", 10);
+    pill(69, 100, 145, 28, "SUBWAY WAR", "rgba(185,239,207,.12)", "#c0efd0", 12);
     drawCaption("앉을래 말래",190);
     drawCaption("애매하긴 해★",264);
     text(role.line, 71, 329, 17, "#c5d1ce", 500);
@@ -1502,6 +1485,11 @@
       }
       state.timeLeft -= dt / 1000;
       if(commotion)sceneAge+=dt/1000;
+      if(villainPending() && sceneAge>=2){
+        state.focus=commotion.id;
+        commotion.vacated=true;
+        startDuel();
+      }
       for (const p of state.passengers) {
         if (p.nextAction !== undefined && state.timeLeft <= p.changeAt) {
           p.action = p.nextAction;
@@ -1517,7 +1505,7 @@
   const carButton={x:259,y:621,w:144,h:54};
   let carHover=false;
   function canChangeCar(){
-    return state.screen==="play" && !duel && !transfer && !intro && state.misses<2;
+    return state.screen==="play" && !villainPending() && !duel && !transfer && !intro && state.misses<2;
   }
   function onCarButton(x,y){
     const b=carButton;
@@ -1530,7 +1518,6 @@
   });
   canvas.addEventListener("pointerleave",()=>{carHover=false;canvas.style.cursor="";});
   function activateAt(x, y) {
-    if(canClaim() && x>=281 && x<=999 && y>=178 && y<=205){claimVacancy();return;}
     if(canChangeCar() && onCarButton(x,y)){nextCar("새 승객을 살펴보세요");return;}
     if(duel || transfer)return;
     if(state.screen==="practice"){practiceClick(x,y);return;}
@@ -1569,7 +1556,6 @@
         const b = seatBox(i);
         if (x >= b.x - 14 && x <= b.x + b.w + 14 && y >= b.y - 14 && y <= b.y + b.h + 14) {
           state.focus=i;
-          if(vacant() && i===commotion.id)claimVacancy();
           return;
         }
       }
@@ -1603,7 +1589,6 @@
       }
       return;
     }
-    if(canClaim() && ev.code==="KeyB" && !ev.repeat){claimVacancy();return;}
     if(key===" " && performance.now()<spaceUnlock)return;
     if(ev.repeat && ["enter","e"," "].includes(key)) return;
     if(state.screen==="title" && key==="t"){practice();return;}
