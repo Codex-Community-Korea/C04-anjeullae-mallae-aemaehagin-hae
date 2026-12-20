@@ -300,6 +300,7 @@
     state.lastTick = performance.now();
   }
   function startGame() {
+    shuffleWeek(); intro=0;
     remainingStations = stationPool.slice();
     state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
     newRound();
@@ -307,7 +308,7 @@
   function selectedPassenger() { return state.passengers[state.focus]; }
 
   function attemptSeat() {
-    if (state.screen !== "play") return;
+    if (state.screen !== "play" || intro>0) return;
     const p = selectedPassenger();
     state.flash = 1;
     if (p.destination === currentStation.name) {
@@ -323,6 +324,7 @@
         }
       } else {
         state.day++;
+        intro=1.25;
         state.misses = 0;
         state.stop = 0;
         newRound();
@@ -339,7 +341,7 @@
   }
 
   function moveFocus(dx, dy) {
-    if (state.screen !== "play") return;
+    if (state.screen !== "play" || intro>0) return;
     const b = seatBox(state.focus);
     let coach = b.coach, row = b.row, col = b.col;
     if (dx) {
@@ -436,31 +438,133 @@
     ctx.fillStyle = "rgba(11,18,23,.72)"; roundRect(ctx, 282, 183, 716, 20, 10); ctx.fill();
     text("\uC774\uBC88 \uC5ED\uC5D0\uC11C \uB0B4\uB9B4 \uC2B9\uAC1D\uC744 \uCC3E\uC544 \uADF8 \uC55E\uC5D0 \uC11C\uC138\uC694.", 640, 193, 10, "#d9e4dc", 650, "center");
   }
-  function drawCoach(coach) {
-    const x = 44 + coach * 568, y = 205, w = 550, h = 388;
-    ctx.fillStyle = "#253744"; roundRect(ctx, x, y, w, h, 20); ctx.fill();
-    ctx.strokeStyle = "rgba(213,232,222,.26)"; ctx.lineWidth = 1.2; roundRect(ctx, x, y, w, h, 20); ctx.stroke();
-    ctx.fillStyle = "#304651"; roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
-    ctx.fillStyle = "#a9c6bd"; ctx.globalAlpha = .65;
-    for (let j = 0; j < 7; j++) {
-      const wx = x + 28 + j * 71;
-      ctx.fillStyle = j % 2 ? "#314753" : "#3b5360"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
-      ctx.fillStyle = "rgba(207,228,213,.12)"; ctx.fillRect(wx + 4, y + 26, 52, 2);
-      ctx.fillStyle = j % 2 ? "#c6a379" : "#718c8a";
-      ctx.beginPath(); ctx.arc(wx + 18, y + 64, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(wx + 11, y + 72, 14, 9);
+  // A week's art is sampled independently from its stations.
+  const themes = [
+    {name:"한강의 아침",wall:"#d1e6e2",seat:"#286798",sky:"#56b8e9",haze:"#fbf4cb",far:"#74b2c9",near:"#397ca3",light:"#ffe392"},
+    {name:"비 내리는 도심",wall:"#9ab6d1",seat:"#36476a",sky:"#394974",haze:"#b9d7df",far:"#617fa0",near:"#2c405f",light:"#ffd286"},
+    {name:"노을빛 철교",wall:"#f3b381",seat:"#954840",sky:"#ff835d",haze:"#ffe29a",far:"#dd8268",near:"#7a4055",light:"#ffeda9"},
+    {name:"벚꽃길",wall:"#ffe1e1",seat:"#995a83",sky:"#aab6ed",haze:"#fff2ed",far:"#aca3c5",near:"#72587a",light:"#ffb7cf"},
+    {name:"네온 야경",wall:"#b397ea",seat:"#363562",sky:"#16153b",haze:"#9b59b6",far:"#503e89",near:"#202351",light:"#5bf7ee"}
+  ];
+  let week=[], intro=0;
+  function shuffleWeek(){
+    const last=week[0], pool=themes.slice();
+    week=[];
+    while(pool.length){
+      const available=week.length ? pool : pool.filter(t=>t!==last);
+      week.push(pool.splice(pool.indexOf(pick(available)),1)[0]);
     }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#1b2933"; roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
-    ctx.fillStyle = "rgba(221,238,229,.035)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
-    ctx.fillStyle = "#2d404b"; roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
-    ctx.fillStyle = "#4b5c61"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
-    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#7f929a", 700);
-    if (coach === 0) {
-      ctx.fillStyle = "#334853"; roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
-    } else {
-      ctx.fillStyle = "#334853"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+  }
+  const artCache=new Map();
+  function backdrop(t){
+    if(artCache.has(t)) return artCache.get(t);
+    const layer=document.createElement("canvas");
+    layer.width=W; layer.height=H;
+    const c=layer.getContext("2d"), k=themes.indexOf(t);
+    function rect(x,y,w,h,color,r=0){
+      c.fillStyle=color;
+      if(r){roundRect(c,x,y,w,h,r);c.fill();}
+      else c.fillRect(x,y,w,h);
     }
+    function disk(x,y,r,color){
+      c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+    }
+    function stroke(x,y,u,v,w,color){
+      c.lineWidth=w;c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+    }
+    let seed=32;
+    function random(n){seed=seed*16807%2147483647;return Math.floor(seed/2147483647*n);}
+    const sky=c.createLinearGradient(0,210,0,431);
+    sky.addColorStop(0,t.sky);sky.addColorStop(.57,t.sky);sky.addColorStop(1,t.haze);
+    rect(0,76,W,534,t.near);
+    rect(0,205,W,395,sky);
+    for(let i=0;i<62;i++){
+      const x=random(W), y=210+random(161);
+      if(k===4)rect(x,y,2,2,"#fffada");
+      else rect(x,y,random(58)+8,random(5)+2,"#ffffff35");
+    }
+    if(k!==1){
+      const x=[212,0,944,755,360][k];
+      disk(x,374,32,"#fff4bf45");disk(x,374,23,k===4?"#f9e7ff":"#fff8ca");
+      if(k===4)disk(x+8,368,19,t.sky);
+    }
+    for(let j=0;j<2;j++){
+      for(let x=0;x<W;){
+        const w=14+random(27),y=402+j*9-random([29,54,22,20,53][k]);
+        const color=j?t.near:t.far;
+        rect(x,y,w,440-y,color);
+        rect(x+4,y-4,8,4,color);
+        if(k===4)rect(x,y,w,2,random(2)?t.light:"#ff79c9");
+        for(let u=x+4;u<x+w-3;u+=7)
+          for(let v=y+5;v<416;v+=8)
+            if(random(3)===0)rect(u,v,4,3,k===1||k===4?t.light:"#ffffff60");
+        x+=w+2;
+      }
+    }
+    if(k===0||k===2){
+      rect(0,409,W,27,k===0?"#58b9d3":"#ffab6d");
+      for(let i=0;i<150;i++)rect(random(W),410+random(23),random(38),2,t.light);
+      for(let x=0;x<W;x+=140){
+        rect(x,403,7,26,t.near);
+        if(k===2){
+          stroke(x,403,x+70,372,4,t.near);stroke(x+70,372,x+140,403,4,t.near);
+          for(let j=1;j<10;j++)rect(x+j*14,403,2,-6*Math.min(j,10-j),t.near);
+        }
+      }
+      rect(0,402,W,5,t.near);
+    }
+    if(k===3){
+      for(let x=0;x<W;x+=96){
+        stroke(x,436,x+9,385,7,"#593e5b");
+        for(let j=0;j<35;j++)disk(x+random(88)-38,375+random(28),6+random(9),["#db739d","#f59eba","#ffd0da","#fff0ee"][Math.floor(j/9)]);
+      }
+      for(let i=0;i<110;i++)rect(random(W),350+random(83),5,3,"#ffe5f0");
+    }
+    if(k===1)for(let i=0;i<470;i++){
+      const x=random(W),y=210+random(218);
+      stroke(x,y,x-3,y+random(12)+4,1.5,"#d3f5ff8c");
+    }
+    const view=c.getImageData(0,205,W,230);
+    rect(0,205,W,230,t.near);
+
+    rect(0,435,W,175,t.near);
+    for(const x of [44,612]){
+      rect(x,205,550,388,t.wall,18);
+      rect(x+10,215,530,230,"#182938",13);
+      c.putImageData(view,0,205,x+15,15,520,211);
+      for(const y of [258,430]){
+        rect(x+16,y,518,94,t.seat,11);
+        rect(x+19,y+2,512,3,"#ffffff55");
+      }
+      for(let j=0;j<8;j++){
+        const u=x+23+j*70;
+        rect(u,216,3,17,"#293643");
+        c.strokeStyle="#fff6db";c.lineWidth=3;c.beginPath();c.arc(u+1,238,6,0,Math.PI*2);c.stroke();
+      }
+      rect(x+18,211,514,4,"#fffce4",2);
+      rect(x+13,525,524,59,"#18293833",10);
+      rect(x+22,575,506,3,t.seat);
+    }
+    rect(594,205,18,388,"#192532");
+    for(let i=0;i<4;i++)rect(596+4*i,210,2,376,"#56626a");
+    rect(1169,205,74,388,t.wall,12);
+    rect(1175,251,62,186,"#243446",8);
+    c.putImageData(view,0,205,1180,51,52,175);
+    rect(1204,209,4,380,"#172838");
+    rect(1171,470,70,6,t.seat);
+    for(const y of [249,335,437,523])rect(0,y,40,3,"#ffffff55");
+    artCache.set(t,layer);
+    return layer;
+  }
+  function dayCard(){
+    const t=week[state.day];
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,intro/.22);
+    ctx.fillStyle="#0e182586";ctx.fillRect(0,76,W,534);
+    ctx.fillStyle="#102434";roundRect(ctx,413,311,454,142,22);ctx.fill();
+    pill(558,330,164,27,"DAY  0"+(state.day+1)+"   /   05",t.wall,"#101827",14);
+    text(dayNames[state.day]+"  ·  "+t.name,640,400,29,"#ffffff",800,"center");
+    ctx.restore();
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
   function portrait(k,x,y,scale,action=-1) {
@@ -568,9 +672,8 @@
   }
   function drawPassenger(i) {
     const b = seatBox(i), p = state.passengers[i], focused = i === state.focus;
-    // One shared deep navy upholstery color keeps all seat rows consistent.
-    const seatColor = "#1b2a49";
-    ctx.fillStyle = focused ? "rgba(189,239,207,.19)" : "#3d525c";
+    const seatColor = week[state.day].seat;
+    ctx.fillStyle = focused ? "#132b34" : "#0c1b3130";
     roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.fill();
     if (focused) {
       ctx.strokeStyle = "#c2f0d2"; ctx.lineWidth = 3; roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.stroke();
@@ -594,7 +697,11 @@
     pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
   }
   function drawGameScene() {
-    drawBg(); drawHud(); drawStation(); drawCoach(0); drawCoach(1);
+    drawBg();
+    const theme=week[state.day];
+    ctx.drawImage(backdrop(theme),0,0);
+    drawHud(); drawStation();
+    pill(771,23,178,32,theme.name,theme.wall,"#111a29",16);
     for (let i = 0; i < 28; i++) drawPassenger(i);
     drawPlayer();
     const p = selectedPassenger(), b = seatBox(state.focus);
@@ -665,13 +772,17 @@
   }
   function render() {
     if (state.screen === "title") drawTitle();
-    else if (state.screen === "play") drawGameScene();
+    else if (state.screen === "play") { drawGameScene(); if(intro>0) dayCard(); }
     else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 "+role.verb+", 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
     else if (state.screen === "over") { drawGameScene(); drawOverlay(role.route+" 내내 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
   }
   function tick(now) {
     if (state.screen === "play") {
       const dt = Math.min(100, now - state.lastTick); state.lastTick = now;
+      if(intro>0){
+        intro=Math.max(0,intro-dt/1000);
+        render(); requestAnimationFrame(tick); return;
+      }
       state.timeLeft -= dt / 1000;
       for (const p of state.passengers) {
         if (p.nextAction !== undefined && state.timeLeft <= p.changeAt) {
@@ -686,6 +797,7 @@
   }
 
   function activateAt(x, y) {
+    if(state.screen==="play" && intro>0) return;
     if (state.screen === "title") {
       if (y>=415 && y<=513) {
         if(x>=70 && x<=320) chooseRole(0);
