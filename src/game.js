@@ -877,7 +877,7 @@
     ctx.restore();
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
-  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0) {
+  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0,ending=null) {
     ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
     const ink="#192336", white="#fff6dd", skin=["#ffd0a7","#f3af83","#c98260"][k%3];
     const hair=["#302634","#753f36","#402c2d","#aa5137"][k%4];
@@ -888,7 +888,7 @@
     for(const a of [-1,1]){
       const step=a*stride;
       box(22+a*10+step,57,12,17+step,"#38475e",5);
-      box(21+a*10+step,69+step,14,6,white,3);
+      if(!ending || ending.win)box(21+a*10+step,69+step,14,6,white,3);
     }
     if([1,3,7,11].includes(k))box(10,9,36,43,hair,14);
     box(7,34,42,31,coat,12);
@@ -897,7 +897,7 @@
     if(k===4)for(let i=16;i<44;i+=6)box(i,40,2,20,"#375996");
     if(k===9) {box(13,42,11,4,white);box(17,39,3,10,white);}
     ctx.save();ctx.translate(look*5+(action===0?4:0),action===3?4:0);
-    if(action===3){ctx.translate(28,24);ctx.rotate(.23+.08*Math.sin(state.timeLeft*3+x));ctx.translate(-28,-24);}
+    if(action===3){ctx.translate(28,24);ctx.rotate(.23+.08*(ending?ending.wave:Math.sin(state.timeLeft*3+x)));ctx.translate(-28,-24);}
     dot(28,21,17,hair);dot(13,26,4,skin);dot(43,26,4,skin);box(13,12,30,27,skin,12);
     box(12,6,32,12,hair,6);line(15,19,24,12,hair,6);
     if([2,4,7,8,10].includes(k)){
@@ -908,12 +908,17 @@
     for(let a of [-1,1]){
       const u=28+a*7;
       if([1,6,0].includes(k)){dot(u,25,6,ink);dot(u,25,4.6,skin);box(26,24,4,2,ink);}
-      if(action===3)line(u-2,26,u+2,26,ink);
+      if(ending && !ending.win){
+        line(u-2,24-a,u+2,24+a,ink,1.5);
+        line(u-2,27+a,u+2,27-a,ink,1.5);
+      }else if(action===3)line(u-2,26,u+2,26,ink);
       else dot(u+(action===0?2:0),action===2?27:25,1.8,ink);
       box(u-3,30,6,2,"#e98069");
       if(k===5||k===10)box(24+a*16,18,8,14,"#ffbc51",4);
     }
-    line(27,33,29,33,ink,1.4);ctx.restore();
+    if(ending && !ending.win)box(25,32,6,3,ink);
+    else line(27,33,29,33,ink,1.4);
+    ctx.restore();
     ctx.save();ctx.translate(0,(action===1?-5:0)-lift*8);
     switch(k){
       case 0:box(22,46,13,9,ink);box(11,50,34,17,"#995333");box(11,50,34,8,"#c98149");box(26,56,5,5,"#ffd566");break;
@@ -935,7 +940,7 @@
       box(5,41,9,13,"#9edfff");
     }
     const hands=(action===1?52:58)-lift*8;
-    dot(10,hands,4,skin);dot(46,hands,4,skin);
+    dot(10,hands,4,skin);if(!ending || ending.win)dot(46,hands,4,skin);
     ctx.restore();
   }
   function thought(b,p,focused) {
@@ -1495,58 +1500,90 @@
     menuItems.forEach((name,i)=>pill(70+i*175,617,164,58,name,"#324d5e","#ddfff0",18));
   }
   let endingStart=0;
-  const endings=["success","fail"].map(name=>{
-    const art=new Image();
-    art.src="assets/commute-"+name+".png";
-    return art;
-  });
-  // Paths are in the original 1448 × 1086 illustration coordinates.
-  const sleepingHead=new Path2D("M642 580 Q592 572 553 553 Q520 540 498 515 L486 521 Q463 496 465 455 L452 471 Q439 428 480 380 Q450 373 456 337 Q476 352 489 341 Q528 272 613 251 L580 256 Q607 211 660 211 Q691 210 712 236 Q748 205 807 267 Q835 267 848 249 Q856 282 841 299 Q875 326 858 371 L849 360 Q854 390 839 410 C899 504 837 551 791 561 L728 563 L700 570 L656 573Z");
-  function endingMotion(art,win,t){
-    const wave=Math.sin(t*1.7), sway=Math.sin(t*2.8)+.22*Math.sin(t*6.1);
+  function endingMotion(win,t){
+    const ink="#102338",mint="#74e5ba", student=role.avatar;
+    const wave=Math.sin(t*1.65), sway=Math.sin(t*3)+.21*Math.sin(t*7);
+    const x=400+(win?3*wave:16*sway), y=win?203+3*wave:155+5*Math.sin(t*6);
+    function stroke(points,c,w){
+      ctx.beginPath();ctx.lineJoin=ctx.lineCap="round";
+      for(const [a,b] of points)ctx.lineTo(a,b);
+      ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();
+    }
     ctx.save();
-    ctx.translate(394,385);
-    const scale=(win ? .63:.553)*(.89+.11*ease(t/1.4));
-    ctx.scale(scale,scale);
-    ctx.rotate((win ? .003:.014)*sway);
-    ctx.translate(-728,-545+(win?2:5)*sway);
-    ctx.drawImage(art,0,0);
-    if(win){
-      // Restore wall and glass only inside the moving head silhouette.
-      ctx.save();ctx.clip(sleepingHead);
-      ctx.drawImage(art,374,315,76,267,440,205,220,380);
-      ctx.drawImage(art,884,200,118,360,660,203,223,365);
-      ctx.fillStyle="#181427";ctx.fillRect(604,525,105,74);
-      ctx.fillStyle="#ffba8c";ctx.fillRect(703,519,89,53);
-      ctx.restore();
-      ctx.save();
-      ctx.translate(731,560+3*wave);
-      ctx.rotate(.045*wave+.035*Math.sin(t*.84));
-      ctx.translate(-731,-560);
-      ctx.clip(sleepingHead);ctx.drawImage(art,0,0);ctx.restore();
-      for(let i=0;i<3;i++){
-        const phase=(t*.42+i/3)%1;
-        ctx.globalAlpha=Math.sin(phase*Math.PI);
-        text("Z",916+85*phase,413-200*phase,30+26*phase,"#fff2cd",900,"center");
-      }
-    }else{
-      // Small beads roll down the cheek and disappear at the jaw.
-      for(const [x,y,offset] of [[668,437,0],[854,433,.5]]){
-        const k=(t*.67+offset)%1;
-        ctx.save();ctx.translate(x+5*k,y+43*k*k);
-        ctx.globalAlpha=Math.sin(k*Math.PI);
-        ctx.beginPath();ctx.moveTo(0,-13);ctx.bezierCurveTo(-23,18,23,18,0,-13);
-        ctx.fillStyle="#e6faff";ctx.fill();ctx.strokeStyle="#16182d";ctx.lineWidth=4;ctx.stroke();ctx.restore();
-      }
-      for(const side of [-1,1]){
-        ctx.globalAlpha=.5+.5*Math.sin(t*6);
-        for(const d of [0,22]){
-          ctx.beginPath();ctx.moveTo(719+side*(190+d),315);
-          ctx.lineTo(719+side*(214+d),267);
-          ctx.strokeStyle="#ffdfa1";ctx.lineWidth=9;ctx.lineCap="round";ctx.stroke();
-        }
+    ctx.translate(400,380);
+    const zoom=.92+.08*ease(t/1.2);
+    ctx.scale(zoom,zoom);ctx.translate(-400,-380);
+    // A close-up through the same carriage window as the title.
+    panel(48,56,704,648,46,ink);
+    roundRect(ctx,55,63,690,634,40);ctx.clip();
+    panel(55,63,690,634,0,"#dbe8e9");
+    panel(55,77,690,8,0,"#abc1ca");
+    pill(274,97,252,39,"●   "+(student?"신촌":"강남")+" 방면    급행",ink,"#ffcf76",19);
+    panel(83,151,634,465,35,ink);
+    ctx.save();roundRect(ctx,94,162,612,443,25);ctx.clip();
+    const sky=ctx.createLinearGradient(0,160,0,476);
+    sky.addColorStop(0,"#345374");sky.addColorStop(1,win?"#ffd295":"#ed9077");
+    ctx.fillStyle=sky;ctx.fillRect(94,162,612,443);
+    panel(186,270,82,82,41,"#ffe8a9");
+    for(let j=0;j<2;j++){
+      const speed=t*(j?152:57);
+      for(let i=0;i<10;i++){
+        const n=i+Math.floor(speed/80), left=94+i*80-speed%80;
+        const top=299+57*j+(n*47)%93;
+        panel(left,top,78,210,3,j?"#435873":"#85829a");
+        for(let k=0;k<4;k++)panel(left+12,top+13+k*21,36,7,2,"#ffe3ad99");
       }
     }
+    panel(94,443,612,162,0,"#284561");
+    for(let i=0;i<3;i++){
+      panel(96+i*204,451,200,91,15,"#4877b2");
+      panel(96+i*204,544,200,34,12,"#668ed3");
+    }
+    panel(94,171,612,11,4,"#fff1c7");
+    for(const a of [161,267,548,649]){
+      const b=a+6*sway;
+      stroke([[a,183],[b,224],[b-25,264],[b+25,264],[b,224]],mint,9);
+    }
+    if(!win){
+      for(const [k,u,v] of [[5,47,252],[7,188,230],[4,442,231],[2,572,251]])
+        portrait(k,u+8*sway,v,3.6);
+      panel(94,162,612,443,0,"#12233755");
+      const coat=passengerTypes[student].color;
+      stroke([[x+86,y+231],[x+144,342],[548+6*sway,277]],coat,45);
+      panel(526+6*sway,246,44,43,17,student?"#f3af83":"#ffd0a7");
+    }
+    if(!win){
+      // Standing riders extend below the window sill.
+      panel(94,476,612,130,0,"#253850");
+      for(const leg of [-1,1]){
+        panel(x+leg*52-35,467,70,146,16,"#38475e");
+      }
+    }
+    portrait(student,x-148.4,y,5.3,win?3:-1,0,0,0,{win,wave});
+    if(win){
+      for(let i=0;i<3;i++){
+        const phase=(t*.41+i/3)%1;
+        ctx.globalAlpha=Math.sin(phase*Math.PI);
+        text("Z",505+82*phase,362-147*phase,23+23*phase,"#fff8d5",900,"center");
+      }
+      ctx.globalAlpha=1;
+    }else{
+      for(const a of [-1,1]){
+        const d=(t*.8+(a+1)*.25)%1;
+        ctx.globalAlpha=Math.sin(Math.PI*d);
+        panel(x+a*76-7,y+133+44*d*d,15,23,7,"#cff6ff");
+      }
+      ctx.globalAlpha=1;
+      portrait(3,12+12*sway,369,4.8);
+      portrait(6,514+10*sway,365,4.8);
+    }
+    stroke([[231,162],[65,558]],"#ffffff12",50);
+    stroke([[760,234],[587,650]],"#ffffff12",18);
+    ctx.restore();
+    panel(55,637,690,60,0,"#0a907c");
+    panel(55,637,690,7,0,mint);
+    text("②   SEOUL  METRO",102,669,18,"#fff",850);
+    text("월       화       수       목       금",686,669,17,"#fff",750,"right");
     ctx.restore();
   }
   function drawEnding(){
@@ -1558,8 +1595,7 @@
     glow.addColorStop(0,win?"#355967":"#483b54");
     glow.addColorStop(1,"#102032");
     ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-    const art=endings[win?0:1];
-    if(art.naturalWidth)endingMotion(art,win,t);
+    endingMotion(win,reduceTrainMotion.matches?1.4:t);
     ctx.globalAlpha=ease((t-.25)/.65);
     pill(822,130,197,39,dayNames[state.day]+"  ·  "+role.route,accent,ink,17);
     text(win?"이번 주도 착석 성공!":"오늘은 서서 간다…",822,232,39,"#fff",850);
