@@ -304,8 +304,8 @@
     }
   }
   function newRound() {
-    duel=null; contested=false;
-    surpriseAt=state.day===0 || Math.random()<.4 ? 6+rand(4) : -1;
+    duel=null;
+    surpriseAt=state.day===raceDay?6:-1;
     // Only a new weekday draws a station and restores all three attempts.
     state.misses=0; state.car=1; transfer=null;
     const options = remainingStations.filter(s => s !== currentStation &&
@@ -327,9 +327,10 @@
     for (let j=0; j<[3,3,2,2,2][state.day]+(state.event==="crowd"?2:0); j++) {
       reserved.add(seats.splice(rand(seats.length),1)[0]);
     }
+    const others=passengerTypes.filter(t=>t.destinations.some(d=>d!==targetStation));
     state.passengers = Array.from({ length: seatCount }, (_, i) => {
-      const type = pick(reserved.has(i) ? eligible : passengerTypes);
-      const destination = reserved.has(i) ? targetStation : pick(type.destinations);
+      const type = pick(reserved.has(i) ? eligible : others);
+      const destination = reserved.has(i) ? targetStation : pick(type.destinations.filter(d=>d!==targetStation));
       const isTarget = destination === targetStation;
       const fake = .12 + state.day * .04 + ([3,8].includes(type.k) ? .16 : 0);
       const action = Math.random() < (isTarget ? .82 : fake)
@@ -347,15 +348,24 @@
       }
     }
     assignSpecials();
-    // Only one short movement per car, before a possible surprise vacancy.
+    // Stagger the true departure and lookalikes, leaving time for the call hint.
     const leaving=pick(state.passengers.filter(p=>p!==caller && p.destination===targetStation));
-    leaving.cueAt=2+Math.random()*3;
+    const decoys=state.passengers.filter(p=>p.destination!==targetStation && p!==caller);
+    const count=1+Math.min(decoys.length,[0,1,1,2,2][state.day]);
+    const slot=rand(count);
+    for(let i=0;i<count;i++){
+      const rider=i===slot?leaving:decoys.splice(rand(decoys.length),1)[0];
+      rider.cueAt=1.8+i*2.5+Math.random()*.55;
+      if(rider.changeAt===3)continue;
+      rider.action=2;
+      delete rider.nextAction;
+    }
     state.focus = rand(seatCount);
     state.lastTick = performance.now();
   }
   function startGame() {
     switchMusic(musicTracks.game);
-    shuffleWeek(); intro=0;
+    shuffleWeek(); intro=0; raceDay=1+rand(4);
     eventDays=[null,null,"delay","crowd",null];
     for(let i=4;i>2;i--){
       const j=2+rand(i-1);
@@ -367,19 +377,26 @@
   }
   function selectedPassenger() { return state.passengers[state.focus]; }
 
-  let duel=null, contested=false, spaceUnlock=0;
+  let duel=null, raceDay=-1, spaceUnlock=0;
   const raceMs=3000;
   let surpriseAt=-1;
   const levels=[
     {label:"쉬움",goal:7}, {label:"보통",goal:10}, {label:"어려움",goal:14}
   ];
   const readyMs=1700;
-  function startDuel(surprise=false){
+  function canRace(){
+    return state.screen==="play" && !duel && !transfer && !intro &&
+      surpriseAt>0 && state.timeLeft<=surpriseAt && state.timeLeft>surpriseAt-3;
+  }
+  function startDuel(){
+    const options=state.passengers.filter(p=>!p.taken && p.destination===currentStation.name);
+    state.focus=pick(options).id;
+    surpriseAt=-1;
     selectedPassenger().raced=true;
-    contested=true;
+
     toast.classList.remove("show");
     const level=levels[Math.floor(state.day/2)];
-    duel={surprise,level,start:performance.now()+readyMs,taps:0,last:-Infinity,share:50};
+    duel={level,start:performance.now()+readyMs,taps:0,last:-Infinity,share:50};
   }
   function updateDuel(now){
     const elapsed=now-duel.start;
@@ -402,9 +419,11 @@
       switchMusic(musicTracks.failure);
       return;
     }
+    if(surpriseAt>0 && state.timeLeft<=surpriseAt)surpriseAt=-1;
     state.timeLeft=roundSeconds;
     state.lastTick=performance.now();
     for(const rider of state.passengers)rider.changed=-1;
+
     showToast(reason+" · 같은 칸에서 다시 도전 · 남은 기회 "+(3-state.misses)+"회");
   }
   function nextCar(reason){
@@ -418,6 +437,7 @@
     fillCar();
     transfer={old,reason,elapsed:0};
   }
+  function cueDuration(){return [1.8,1.6,1.4,1.2,1][state.day];}
   function cueAge(p){
     return p.cueAt===undefined ? -1 : roundSeconds-state.timeLeft-p.cueAt;
   }
@@ -428,11 +448,12 @@
     if(p.taken && state.timeLeft>0){showToast("이미 찬 자리예요. 다른 승객을 선택하세요.");return;}
     if(lost)p.taken=true;
     if (!p.taken && p.destination === currentStation.name) {
-      if(!contested){startDuel();return;}
-      const points = Math.max(100, 300 - state.misses * 100);
+      const age=cueAge(p);
+      const caught=!p.raced && age>=0 && age<=cueDuration()+.75;
+      const points=p.raced?100:300-state.misses*100+(caught?100:0);
       state.score += points;
       toast.classList.remove("show");
-      state.result = { kind: "day", points, passenger: p, station: currentStation.name };
+      state.result = { kind: "day", points, caught, passenger: p, station: currentStation.name };
       intro=duration+(p.raced?0:1);
       if (state.day === 4) {
 
@@ -535,8 +556,9 @@
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
     const eventLabel=state.event==="delay"?"열차 지연   ·   탐색 시간 +2초":
-      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"이번 역에서 내릴 승객을 찾아보세요";
-    pill(281,181,718,23,eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
+      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"짐을 든 채 문 쪽으로 몸을 기울이는 승객을 찾아보세요";
+    if(canRace())pill(281,179,718,26,"돌발 경쟁  ·  B 또는 클릭으로 참가  승리 시 100점   /   계속 관찰해도 돼요","#ffdc91","#152838",16);
+    else pill(281,181,718,23,"난이도 "+(state.day+1)+" / 5    ·    "+eventLabel,"#132630",state.event?"#ffda86":"#d9e4dc",14);
   }
   // A week's art is sampled independently from its stations.
   const themes = [
@@ -752,7 +774,7 @@
     }
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
-  function portrait(k,x,y,scale,action=-1,stride=0) {
+  function portrait(k,x,y,scale,action=-1,stride=0,lift=0,look=0) {
     ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
     const ink="#192336", white="#fff6dd", skin=["#ffd0a7","#f3af83","#c98260"][k%3];
     const hair=["#302634","#753f36","#402c2d","#aa5137"][k%4];
@@ -771,7 +793,7 @@
     if(k===0){line(22,37,28,48,white,5);line(34,37,28,48,white,5);line(28,42,28,54,"#ff6156",4);}
     if(k===4)for(let i=16;i<44;i+=6)box(i,40,2,20,"#375996");
     if(k===9) {box(13,42,11,4,white);box(17,39,3,10,white);}
-    ctx.save();ctx.translate(action===0?4:0,action===3?4:0);
+    ctx.save();ctx.translate(look*5+(action===0?4:0),action===3?4:0);
     if(action===3){ctx.translate(28,24);ctx.rotate(.23+.08*Math.sin(state.timeLeft*3+x));ctx.translate(-28,-24);}
     dot(28,21,17,hair);dot(13,26,4,skin);dot(43,26,4,skin);box(13,12,30,27,skin,12);
     box(12,6,32,12,hair,6);line(15,19,24,12,hair,6);
@@ -789,7 +811,7 @@
       if(k===5||k===10)box(24+a*16,18,8,14,"#ffbc51",4);
     }
     line(27,33,29,33,ink,1.4);ctx.restore();
-    ctx.save();ctx.translate(0,action===1?-5:0);
+    ctx.save();ctx.translate(0,(action===1?-5:0)-lift*8);
     switch(k){
       case 0:box(22,46,13,9,ink);box(11,50,34,17,"#995333");box(11,50,34,8,"#c98149");box(26,56,5,5,"#ffd566");break;
       case 1:for(let a of [0,1]){box(10+a*18,48,18,18,"#4abdac");box(11+a*18,47,15,16,white);for(let j=51;j<61;j+=4)box(14+a*18,j,9,1,"#9d998a");}break;
@@ -809,7 +831,8 @@
       box(3,39,13,19,3===k?"#342337":ink,3);
       box(5,41,9,13,"#9edfff");
     }
-    dot(10,action===1?52:58,4,skin);dot(46,action===1?52:58,4,skin);
+    const hands=(action===1?52:58)-lift*8;
+    dot(10,hands,4,skin);dot(46,hands,4,skin);
     ctx.restore();
   }
   function thought(b,p,focused) {
@@ -876,13 +899,16 @@
     }
     if(focused && (duel || intro>closed || state.screen==="clear"))return;
     const age=cueAge(p);
-    if(age>=0 && age<.85){
-      const lean=Math.sin(Math.PI*age/.85)**2;
+    if(age>=0 && age<cueDuration()){
+      const u=age/cueDuration(), real=p.destination===currentStation.name;
+      const lift=ease(u/.26)*(1-ease((u-(real ? .76 : .38))/.24));
       const side=b.col<3?-1:1;
+      const turn=side*ease((u-.25)/.24)*(1-ease((u-.79)/.21));
+      const lean=real?turn:0;
       ctx.save();
-      ctx.translate(b.x+28+side*4*lean,b.y+74-3*lean);
-      ctx.rotate(side*.065*lean);
-      portrait(p.type.k,-28,-74,1,p.action);
+      ctx.translate(b.x+28+5*lean,b.y+74-6*Math.abs(lean));
+      ctx.rotate(.08*lean);
+      portrait(p.type.k,-28,-74,1,-1,0,lift,real?turn:turn*.25);
       ctx.restore();
     }else portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
@@ -911,7 +937,7 @@
     const ready=elapsed<0, done=elapsed>=raceMs, win=duel.share>50;
     const mint="#a4f3cf", coral="#ffa28c";
     ctx.fillStyle="#081523f7"; roundRect(ctx,154,517,972,211,24);ctx.fill();
-    const heading=ready?(duel.surprise?"돌발! 갑자기 빈자리가 났다!":"승객 하차! 스페이스바 준비"):done?(win?"자리 경쟁 승리!":"옆 승객이 먼저 앉았어요"):"스페이스바 연타!";
+    const heading=ready?"돌발 경쟁! 스페이스바 준비":done?(win?"자리 경쟁 승리!":"옆 승객이 먼저 앉았어요"):"스페이스바 연타!";
     pill(187,536,149,36,duel.level.label+" · "+duel.level.goal+"회 목표","#35475c","#ffe5a9",16);
     text(heading,640,554,29,done&&!win?coral:"#ffffff",850,"center");
     pill(974,536,113,36,ready?"준비":done?"종료":((raceMs-elapsed)/1000).toFixed(1)+"초","#30465a","#ffdf84",19);
@@ -935,7 +961,8 @@
     if(sit>0 && !rival){
       const glow=ease((elapsed-.32)/.18);
       ctx.save();ctx.globalAlpha=glow;
-      pill(px-44,b.y-29-10*glow,88,29,`+${state.result.points}점`,"#143944","#ffdf84",17);
+      const caught=state.result.caught;
+      pill(px-(caught?86:44),b.y-29-10*glow,caught?172:88,29,(caught?"순간 포착! ":"")+`+${state.result.points}점`,"#143944","#ffdf84",17);
       for(const side of [-1,1])text("✦",px+side*(17+9*glow),b.y+28-14*glow,21,"#ffe789",800,"center");
       ctx.restore();
     }
@@ -1015,7 +1042,7 @@
     roundRect(ctx,x,y,w,h,12);ctx.fill();
     text(enabled?"다음 칸  →":"이동 불가",x+w/2,y+18,18,enabled?"#182c38":"#c9d4db",800,"center");
     text(enabled?"기회 1회 사용":"남은 기회 1회",x+w/2,y+40,13,enabled?"#58421c":"#c9d4db",650,"center");
-    if(!contested) text("경쟁 시 SPACE 연타",264,695,14,"#ffdf84",700);
+    text("순간 포착 +100점",267,695,14,"#ffdf84",700);
     pill(56, 683, 94, 24, "SPACE", "#c2ebce", "#172631", 9);
     text("\uC790\uB9AC \uC7A1\uAE30", 164, 695, 11, "#c0cbc6", 600);
     ctx.fillStyle = "rgba(10,17,25,.9)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.fill();
@@ -1130,9 +1157,9 @@
   function openBook(index=0){entry=index;state.screen="book";}
   const guide=[
     ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
-    ["02","짧은 동작 관찰하기","기본 탐색 시간은 15초. 몸을 살짝 기울이거나","짐을 챙기는지 봐. 마지막 5초엔 통화 힌트도 나와."],
+    ["02","짧은 동작 관찰하기","짐을 든 채 문 쪽으로 몸까지 기울이면 하차 신호!","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
     ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","옆 승객과 경쟁하기","갑자기 빈자리가 생길 수도 있어. 시작 신호가 뜨면","3초간 Space를 연타해. 내 몫이 50%를 넘으면 승리!"],
+    ["04","선택 사항 · 돌발 경쟁","주 1회, B로 참가하거나 계속 관찰해도 돼.","3초간 Space를 연타해 50%를 넘으면 착석하고 100점!"],
     ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
     ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
   ];
@@ -1448,13 +1475,6 @@
           delete p.nextAction;
         }
       }
-      if(!contested && surpriseAt>=0 && state.timeLeft<=surpriseAt){
-        const options=state.passengers.filter(p=>!p.taken && p.destination===currentStation.name && p.id!==state.focus);
-        if(options.length){
-          state.focus=pick(options).id;
-          startDuel(true);
-        }
-      }
       if (!duel && state.timeLeft <= 0) { state.timeLeft = 0; retryInPlace("하차 순간을 놓쳤어요"); }
     }
     render(); requestAnimationFrame(tick);
@@ -1476,6 +1496,7 @@
   });
   canvas.addEventListener("pointerleave",()=>{carHover=false;canvas.style.cursor="";});
   function activateAt(x, y) {
+    if(canRace() && x>=281 && x<=999 && y>=178 && y<=205){startDuel();return;}
     if(canChangeCar() && onCarButton(x,y)){nextCar("새 승객을 살펴보세요");return;}
     if(duel || transfer)return;
     if(state.screen==="practice"){practiceClick(x,y);return;}
@@ -1543,6 +1564,7 @@
       }
       return;
     }
+    if(canRace() && ev.code==="KeyB" && !ev.repeat){startDuel();return;}
     if(key===" " && performance.now()<spaceUnlock)return;
     if(ev.repeat && ["enter","e"," "].includes(key)) return;
     if(state.screen==="title" && key==="t"){practice();return;}
@@ -1555,7 +1577,7 @@
     }
     if(state.screen==="play" && intro>0){
       ev.preventDefault();
-      if(key==="enter") advanceDoors(duration);
+      if(key==="enter") advanceDoors(intro);
       return;
     }
     if (state.screen==="title") {
