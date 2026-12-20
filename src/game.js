@@ -903,7 +903,6 @@
       }
       line(28,42,28,62,"#064932",1);
       for(let v=44;v<60;v+=5)dot(28,v,.85,sleeve);
-      text("S",35,46,7,sleeve,900,"center");
       box(17,62,22,1,sleeve,0);
     }else box(14,38,28,25,"#ffffff24",8);
     if(k===0){line(22,37,28,48,white,5);line(34,37,28,48,white,5);line(28,42,28,54,"#ff6156",4);}
