@@ -265,7 +265,7 @@
   }
   chooseRole(1);
   const state = {
-    screen: "title", day: 0, score: 0, misses: 0, stop: 0,
+    screen: "title", day: 0, score: 0, misses: 0,
     timeLeft: baseSeconds, focus: 0, passengers: [], lastTick: 0,
     result: null, savedBest: Number(localStorage.getItem("sitBest") || 0), flash: 0,
     hover: -1, clickButton: null, help: false
@@ -317,13 +317,14 @@
     }
   }
   function newRound() {
-    // A week has at most seven playable rounds, including two retries.
+    // Only a new weekday draws a station and restores all three attempts.
+    state.misses=0;
     const options = remainingStations.filter(s => s !== currentStation &&
       (remainingStations.length !== stationPool.length || s !== previousStart));
     currentStation = pick(options);
     if (remainingStations.length === stationPool.length) previousStart = currentStation;
     remainingStations.splice(remainingStations.indexOf(currentStation), 1);
-    state.event=state.stop===0 ? eventDays[state.day] : null;
+    state.event=eventDays[state.day];
     roundSeconds=baseSeconds+(state.event==="delay"?2:0);
     state.timeLeft=roundSeconds;
     const targetStation = currentStation.name;
@@ -366,7 +367,7 @@
       [eventDays[i],eventDays[j]]=[eventDays[j],eventDays[i]];
     }
     remainingStations = stationPool.slice();
-    state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
+    state.screen = "play"; state.day = 0; state.score = 0; state.help = false;
     newRound();
   }
   function selectedPassenger() { return state.passengers[state.focus]; }
@@ -376,7 +377,7 @@
     const p = selectedPassenger();
     state.flash = 1;
     if (p.destination === currentStation.name) {
-      const points = Math.max(100, 300 - state.stop * 100);
+      const points = Math.max(100, 300 - state.misses * 100);
       state.score += points;
       toast.classList.remove("show");
       state.result = { kind: "day", points, passenger: p, station: currentStation.name };
@@ -393,14 +394,17 @@
       }
       return;
     }
-    state.misses++; state.stop++;
+    p.missed=true;
+    state.misses++;
     if (state.misses >= 3) {
       state.screen = "over";
       switchMusic(musicTracks.failure);
       return;
     }
-    showToast(`앗, 계속 타시네요 · 기회 ${3 - state.misses}번 남음`);
-    newRound();
+    showToast(`${currentStation.name}역에서 다시 선택하세요 · 기회 ${3 - state.misses}번 남음`);
+    state.timeLeft=roundSeconds;
+    state.lastTick=performance.now();
+    for(const rider of state.passengers) rider.changed=-1;
   }
 
   function moveFocus(dx, dy) {
@@ -460,7 +464,7 @@
     roundRect(ctx, 568, 57, Math.max(0, 144 * state.timeLeft / roundSeconds), 5, 3); ctx.fill();
     text("점수", 1011, 23, 10, "#8ea1ac", 600);
     text(String(state.score).padStart(4, "0"), 1011, 50, 19, "#f4f5f1", 800);
-    text("\uC5ED \uAE30\uD68C", 1128, 23, 10, "#8ea1ac", 600);
+    text(`남은 기회  ${3-state.misses} / 3`, 1128, 23, 13, "#eceddf", 700);
     for (let i = 0; i < 3; i++) {
       const x = 1128 + i * 25;
       ctx.beginPath(); ctx.arc(x + 5, 50, 7, 0, Math.PI * 2);
@@ -601,8 +605,6 @@
     const next=Math.max(0,intro-seconds);
     if(intro>closed && next<=closed){
       state.day++;
-      state.misses=0;
-      state.stop=0;
       newRound();
     }
     intro=next;
@@ -886,6 +888,11 @@
     drawHud(); drawStation();
     pill(771,23,178,32,theme.name,theme.accent,"#111a29",16);
     for (let i = 0; i < 28; i++) drawPassenger(i);
+    for(const rider of state.passengers){
+      if(!rider.missed) continue;
+      const seat=seatBox(rider.id);
+      pill(seat.x+37,seat.y-4,22,22,"×","#a22e38","#fff",18);
+    }
     drawPlayer();
     const p = selectedPassenger(), b = seatBox(state.focus);
     ctx.fillStyle = "#314650"; roundRect(ctx, 36, 610, 380, 111, 12); ctx.fill();
