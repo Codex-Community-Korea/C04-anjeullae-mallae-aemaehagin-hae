@@ -318,6 +318,7 @@
   }
   function newRound() {
     duel=null; contested=false;
+    surpriseAt=state.day===0 || Math.random()<.4 ? 6+rand(4) : -1;
     // Only a new weekday draws a station and restores all three attempts.
     state.misses=0;
     const options = remainingStations.filter(s => s !== currentStation &&
@@ -375,17 +376,23 @@
 
   let duel=null, contested=false;
   const raceMs=3000;
-  function startDuel(){
+  let surpriseAt=-1;
+  const levels=[
+    {label:"쉬움",goal:7}, {label:"보통",goal:10}, {label:"어려움",goal:14}
+  ];
+  const readyMs=1700;
+  function startDuel(surprise=false){
     selectedPassenger().raced=true;
     contested=true;
     toast.classList.remove("show");
-    duel={start:performance.now()+1200,taps:0,last:-Infinity,share:50};
+    const level=levels[Math.floor(state.day/2)];
+    duel={surprise,level,start:performance.now()+readyMs,taps:0,last:-Infinity,share:50};
   }
   function updateDuel(now){
     const elapsed=now-duel.start;
     if(elapsed<0)return;
     const progress=Math.min(1,elapsed/raceMs);
-    const pressure=(7+state.day)*progress;
+    const pressure=(duel.level.goal-1)*progress;
     duel.share=clamp(Math.round(50+4*(duel.taps-pressure)),0,100);
     if(progress<1)return;
     if(elapsed<raceMs+900)return;
@@ -406,16 +413,13 @@
       state.score += points;
       toast.classList.remove("show");
       state.result = { kind: "day", points, passenger: p, station: currentStation.name };
+      intro=duration+(p.raced?0:1);
       if (state.day === 4) {
-        showToast(`+${points}점 · 금요일 착석 성공!`);
-        state.screen = "clear";
-        switchMusic(null);
+
         if (state.score > state.savedBest) {
           state.savedBest = state.score;
           localStorage.setItem("sitBest", String(state.score));
         }
-      } else {
-        intro=duration;
       }
       return;
     }
@@ -427,6 +431,7 @@
       return;
     }
     showToast(p.taken ? `옆 승객이 앉았어요! 다른 자리 도전 · 기회 ${3-state.misses}번` : `${currentStation.name}역에서 다시 선택하세요 · 기회 ${3 - state.misses}번 남음`);
+    if(!contested && surpriseAt<0 && Math.random()<.5)surpriseAt=7+rand(3);
     state.timeLeft=roundSeconds;
     state.lastTick=performance.now();
     for(const rider of state.passengers) rider.changed=-1;
@@ -621,7 +626,7 @@
     return layer;
   }
   // Time remaining, in seconds. Swap rounds only while the doors are shut.
-  const duration=2.3, closed=1.4, opening=.4;
+  const duration=3.1, closed=1.4, opening=.4;
   const thoughts=[
     ["벌써 월요일이라고?", "아직 화요일밖에 안 됐어?", "반만 버티자…", "내일만 버티면 된다…", "퇴근까지 몇 시간 남았지?"],
     ["1교시 신청한 나 누구냐…", "오늘은 휴강 아니겠지…", "공강이 필요해…", "과제 제출했나…?", "수업 끝나면 바로 놀러 간다!"]
@@ -629,6 +634,12 @@
   function advanceDoors(seconds){
     const next=Math.max(0,intro-seconds);
     if(intro>closed && next<=closed){
+      if(state.day===4){
+        intro=0;
+        state.screen="clear";
+        switchMusic(null);
+        return;
+      }
       state.day++;
       newRound();
     }
@@ -741,7 +752,7 @@
     }
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
-  function portrait(k,x,y,scale,action=-1) {
+  function portrait(k,x,y,scale,action=-1,stride=0) {
     ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
     const ink="#192336", white="#fff6dd", skin=["#ffd0a7","#f3af83","#c98260"][k%3];
     const hair=["#302634","#753f36","#402c2d","#aa5137"][k%4];
@@ -750,7 +761,9 @@
     function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
     function line(x,y,u,v,c,w=2){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();}
     for(const a of [-1,1]){
-      box(22+a*10,57,12,17,"#38475e",5);box(21+a*10,69,14,6,white,3);
+      const step=a*stride;
+      box(22+a*10+step,57,12,17+step,"#38475e",5);
+      box(21+a*10+step,69+step,14,6,white,3);
     }
     if([1,3,7,11].includes(k))box(10,9,36,43,hair,14);
     box(7,34,42,31,coat,12);
@@ -861,34 +874,36 @@
       pill(b.x-3,b.y+58,62,21,"착석 완료","#ff9c85","#172631",11);
       return;
     }
-    if(focused && duel){
-      const exit=ease((performance.now()-duel.start+1200)/650);
-      ctx.save();ctx.globalAlpha=1-exit;
-      portrait(p.type.k,b.x+32*exit,b.y+(b.row?-48:48)*exit,1,p.action);
-      ctx.restore();
-      if(exit===1) pill(b.x-2,b.y+27,60,24,"빈자리","#ffdf84","#132735",14);
-      return;
-    }
-    if(focused && intro>closed){
-      if(p.raced)return;
-      const lift=ease((duration-intro)/.25);
-      ctx.save();
-      ctx.globalAlpha=1-lift;
-      portrait(p.type.k,b.x,b.y-34*lift,1,p.action);
-      ctx.restore();
-      return;
-    }
+    if(focused && (duel || intro>closed || state.screen==="clear"))return;
     portrait(p.type.k,b.x,b.y,1,p.action);
     if(p===caller){
       pill(b.x-2,b.y+(b.row?92:-45),60,26,"통화 중","#ffce70","#152839",14);
     }else thought(b,p,focused);
+  }
+  function drawDeparture(){
+    const b=seatBox(state.focus), p=selectedPassenger();
+    if(state.screen==="clear" || (!duel && p.raced))return;
+    const elapsed=duel?(performance.now()-duel.start+readyMs)/1000:duration+1-intro;
+    const stand=ease(elapsed/.24), aisle=ease((elapsed-.22)/.32);
+    const walk=ease((elapsed-.48)/.65), step=Math.sin(6*Math.PI*walk);
+    const door=b.coach*568+(b.col<3?32:570);
+    const x=b.x+(door-b.x)*walk;
+    const y=b.y-12*stand+(364-b.y)*aisle-3*Math.abs(step);
+    if(walk<1){
+      ctx.save();
+      ctx.globalAlpha=1-ease((walk-.72)/.28);
+      portrait(p.type.k,x,y,1-.23*aisle,-1,step*4);
+      ctx.restore();
+    }
+    if(duel && aisle===1)pill(b.x-2,b.y+27,60,24,"빈자리","#ffdf84","#132735",14);
   }
   function drawDuel(){
     const now=performance.now(), elapsed=now-duel.start;
     const ready=elapsed<0, done=elapsed>=raceMs, win=duel.share>50;
     const mint="#a4f3cf", coral="#ffa28c";
     ctx.fillStyle="#081523f7"; roundRect(ctx,154,517,972,211,24);ctx.fill();
-    const heading=ready?"자리가 났다!  스페이스바 준비":done?(win?"자리 경쟁 승리!":"옆 승객이 먼저 앉았어요"):"스페이스바 연타!";
+    const heading=ready?(duel.surprise?"돌발! 갑자기 빈자리가 났다!":"승객 하차! 스페이스바 준비"):done?(win?"자리 경쟁 승리!":"옆 승객이 먼저 앉았어요"):"스페이스바 연타!";
+    pill(187,536,149,36,duel.level.label+" · "+duel.level.goal+"회 목표","#35475c","#ffe5a9",16);
     text(heading,640,554,29,done&&!win?coral:"#ffffff",850,"center");
     pill(974,536,113,36,ready?"준비":done?"종료":((raceMs-elapsed)/1000).toFixed(1)+"초","#30465a","#ffdf84",19);
     text("나   "+duel.share+"%",202,593,22,mint,800);
@@ -903,17 +918,22 @@
   }
   function drawPlayer(rival=false) {
     const b = seatBox(state.focus);
-    const px=b.x+b.w/2+(rival?(b.col===6?-53:53):0), start=b.row===0?b.y+123:b.y-34;
+    const rivalSit=rival && duel.share<=50?ease((performance.now()-duel.start-raceMs)/650):0;
+    const px=b.x+b.w/2+(rival?(b.col===6?-53:53)*(1-rivalSit):0), start=b.row===0?b.y+123:b.y-34;
     const elapsed=duration-intro;
-    const sit=intro>closed?ease((elapsed-.10)/.32):0;
+    const sit=rival?rivalSit:state.screen==="clear"?1:intro>closed?ease(elapsed/.52):0;
     const py=start+(b.y+30-start)*sit-(duel?(rival?Math.abs(Math.sin(performance.now()/115))*5:performance.now()-duel.last<95?6:0):0);
-    if(sit>0){
-      const glow=ease((elapsed-.1)/.18);
+    if(sit>0 && !rival){
+      const glow=ease((elapsed-.32)/.18);
       ctx.save();ctx.globalAlpha=glow;
       pill(px-44,b.y-29-10*glow,88,29,`+${state.result.points}점`,"#143944","#ffdf84",17);
       for(const side of [-1,1])text("✦",px+side*(17+9*glow),b.y+28-14*glow,21,"#ffe789",800,"center");
       ctx.restore();
     }
+    ctx.save();
+    ctx.translate(px,py+5*sit);
+    ctx.scale(1+.46*sit,1+.46*sit);
+    ctx.translate(-px,-py);
     ctx.fillStyle = "rgba(7,13,19,.4)"; ctx.beginPath(); ctx.ellipse(px, py + 15, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#f4b377"; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = rival?"#fa785f":role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
@@ -921,6 +941,13 @@
     ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
     ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
     roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
+    if(sit>.8){
+      for(const side of [-1,1]){
+        ctx.fillStyle="#394d62";roundRect(ctx,px+side*6-5,py+16,10,9,3);ctx.fill();
+        ctx.fillStyle="#fff4de";roundRect(ctx,px+side*6-4,py+24,8,4,2);ctx.fill();
+      }
+    }
+    ctx.restore();
     if(rival) pill(px-25,py-38,50,19,"옆 승객","#ffa28c","#142630",12);
     else if(sit===0) pill(px-16,py-38,32,19,"나",role.color,"#142630",13);
   }
@@ -951,6 +978,7 @@
       const seat=seatBox(rider.id);
       pill(seat.x+37,seat.y-4,22,22,"×","#a22e38","#fff",18);
     }
+    if(duel || intro>closed)drawDeparture();
     drawPlayer();
     if(duel){drawPlayer(true);drawDuel();return;}
     const p = selectedPassenger(), b = seatBox(state.focus);
@@ -1140,7 +1168,14 @@
           delete p.nextAction;
         }
       }
-      if (state.timeLeft <= 0) { state.timeLeft = 0; attemptSeat(); }
+      if(!contested && surpriseAt>=0 && state.timeLeft<=surpriseAt){
+        const options=state.passengers.filter(p=>!p.taken && p.destination===currentStation.name && p.id!==state.focus);
+        if(options.length){
+          state.focus=pick(options).id;
+          startDuel(true);
+        }
+      }
+      if (!duel && state.timeLeft <= 0) { state.timeLeft = 0; attemptSeat(); }
     }
     render(); requestAnimationFrame(tick);
   }
