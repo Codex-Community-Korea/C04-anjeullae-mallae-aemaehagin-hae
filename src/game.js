@@ -7,11 +7,11 @@
   const W = canvas.width, H = canvas.height;
   const stations = ["홍대입구", "강남", "신촌", "종로3가", "잠실"];
   const stationSigns = [
-    { code: "239", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Hongik Univ.", before: "Hapjeong", beforeCode: "238", after: "Sinchon", afterCode: "240", transfer: [] },
-    { code: "222", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Gangnam", before: "Yeoksam", beforeCode: "221", after: "Gyodae", afterCode: "223", transfer: [{ n: "S", color: "#D4003B" }] },
-    { code: "240", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Sinchon", before: "Ewha", beforeCode: "241", after: "Hongik Univ.", afterCode: "239", transfer: [] },
-    { code: "329", line: "3\uD638\uC120", color: "#EF7C1C", dark: "#A64F14", en: "Jongno 3(sam)-ga", before: "Euljiro 3-ga", beforeCode: "330", after: "Anguk", afterCode: "328", transfer: [{ n: "1", color: "#0052A4" }, { n: "5", color: "#8B50A4" }] },
-    { code: "216", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Jamsil", before: "Jamsilsaenae", beforeCode: "217", after: "Jamsillaru", afterCode: "215", transfer: [{ n: "8", color: "#E6186C" }] }
+    { code: "239", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\ud569\uc815", beforeCode: "238", after: "\uc2e0\ucd0c", afterCode: "240", transfer: [] },
+    { code: "222", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc5ed\uc0bc", beforeCode: "221", after: "\uad50\ub300", afterCode: "223", transfer: [{ n: "S", color: "#D4003B" }] },
+    { code: "240", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc774\ub300", beforeCode: "241", after: "\ud64d\ub300\uc785\uad6c", afterCode: "239", transfer: [] },
+    { code: "329", line: "3\uD638\uC120", color: "#EF7C1C", dark: "#A64F14", before: "\uc744\uc9c0\ub85c3\uac00", beforeCode: "330", after: "\uc548\uad6d", afterCode: "328", transfer: [{ n: "1", color: "#0052A4" }, { n: "5", color: "#8B50A4" }] },
+    { code: "216", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc7a0\uc2e4\uc0c8\ub0b4", beforeCode: "217", after: "\uc7a0\uc2e4\ub098\ub8e8", afterCode: "215", transfer: [{ n: "8", color: "#E6186C" }] }
   ];
   const passengerTypes = [
     { id: "office", label: "회사원", item: "서류 가방", icon: "▣", color: "#4a6980", destinations: ["강남", "종로3가", "홍대입구"] },
@@ -27,7 +27,7 @@
   const daySeconds = [10, 9, 8, 7, 6];
 
   const state = {
-    screen: "title", day: 0, score: 0, misses: 0, stop: 0,
+    scre day: 0, score: 0, misses: 0, stop: 0,
     timeLeft: 10, focus: 0, passengers: [], lastTick: 0,
     result: null, savedBest: Number(localStorage.getItem("sitBest") || 0), flash: 0,
     hover: -1, clickButton: null, help: false
@@ -166,14 +166,12 @@
       roundRect(ctx, x, 39, 37, 4, 2); ctx.fill();
       text(["월", "화", "수", "목", "금"][i], x + 18, 57, 9, i === state.day ? "#f3f2e9" : "#7d8a95", 600, "center");
     }
-    text("다음 역", 520, 23, 10, "#8ea1ac", 600);
-    text(stations[state.day], 520, 49, 20, "#c4f0d2", 750);
-    const timeX = 760, timerW = 188;
-    text("탐색 시간", timeX, 23, 10, "#8ea1ac", 600);
-    text(`${Math.ceil(state.timeLeft)}초`, timeX, 49, 20, state.timeLeft <= 3 ? "#ffad68" : "#f4f5f1", 800);
-    ctx.fillStyle = "#283946"; roundRect(ctx, timeX + 58, 46, timerW - 58, 6, 3); ctx.fill();
+    text("\uC774\uBC88 \uC5ED", 520, 39, 14, "#c4f0d2", 750);
+    text("\uD0D0\uC0C9 \uC2DC\uAC04", 640, 18, 10, "#8ea1ac", 600, "center");
+    text(`${Math.ceil(state.timeLeft)}\uCD08`, 640, 40, 18, state.timeLeft <= 3 ? "#ffad68" : "#f4f5f1", 800, "center");
+    ctx.fillStyle = "#283946"; roundRect(ctx, 568, 57, 144, 5, 3); ctx.fill();
     ctx.fillStyle = state.timeLeft <= 3 ? "#f19c6d" : "#b5e5c6";
-    roundRect(ctx, timeX + 58, 46, Math.max(0, (timerW - 58) * state.timeLeft / daySeconds[state.day]), 6, 3); ctx.fill();
+    roundRect(ctx, 568, 57, Math.max(0, 144 * state.timeLeft / daySeconds[state.day]), 5, 3); ctx.fill();
     text("점수", 1011, 23, 10, "#8ea1ac", 600);
     text(String(state.score).padStart(4, "0"), 1011, 50, 19, "#f4f5f1", 800);
     text("기회", 1128, 23, 10, "#8ea1ac", 600);
@@ -200,13 +198,12 @@
     ctx.strokeStyle = sign.color; ctx.lineWidth = 5; roundRect(ctx, 424, 82, 432, 96, 42); ctx.stroke();
     ctx.fillStyle = sign.color; ctx.beginPath(); ctx.arc(482, 130, 29, 0, Math.PI * 2); ctx.fill();
     text(sign.code, 482, 131, 16, "#ffffff", 800, "center");
-    text(stations[state.day], 649, 116, 25, "#17221d", 850, "center");
-    text(sign.en, 649, 146, 12, "#26332d", 650, "center");
+    text(stations[state.day], 649, 130, 25, "#17221d", 850, "center");
     // Neighbor stations, line name, and transfer colors.
     text("\uC774\uC804 \uC5ED", 67, 118, 8, "rgba(255,255,255,.72)", 600);
     text(sign.before, 67, 143, 16, "#ffffff", 750);
     text(sign.beforeCode, 417, 143, 9, "rgba(255,255,255,.72)", 600, "right");
-    text("\uB2E4\uC74C \uC815\uCC28", 873, 118, 8, "rgba(255,255,255,.72)", 600);
+    text("\uB2E4\uC74C \uC5ED", 873, 118, 8, "rgba(255,255,255,.72)", 600);
     text(sign.after, 873, 143, 16, "#ffffff", 750);
     text(sign.afterCode, 1215, 143, 9, "rgba(255,255,255,.72)", 600, "right");
     pill(1058, 107, 66, 20, sign.line, "rgba(255,255,255,.17)", "#ffffff", 9);
@@ -311,21 +308,19 @@
     for (let i = 0; i < 28; i++) drawPassenger(i);
     drawPlayer();
     const p = selectedPassenger(), b = seatBox(state.focus);
-    ctx.fillStyle = "rgba(10,17,25,.9)"; roundRect(ctx, 845, 610, 397, 111, 12); ctx.fill();
-    ctx.strokeStyle = "rgba(198,224,209,.14)"; roundRect(ctx, 845, 610, 397, 111, 12); ctx.stroke();
-    text("선택한 승객", 865, 632, 10, "#8fa3ad", 600);
-    text(`${b.coach + 1}호차 · ${b.row === 0 ? "창가" : "통로"} ${b.col + 1}번`, 1222, 632, 10, "#7c919b", 500, "right");
-    text(p.type.label, 865, 661, 17, "#f0f2eb", 750);
-    text(`${p.type.item}  ·  ${actions[p.action]}`, 865, 688, 12, "#b2c4bd", 500);
-    ctx.fillStyle = "#314650"; roundRect(ctx, 36, 610, 793, 111, 12); ctx.fill();
-    text("자리 찾기", 56, 632, 10, "#91a4ad", 700);
-    text("방향키 / WASD", 56, 662, 13, "#e3ece6", 700);
-    text("객차를 오가며 승객 앞에 서기", 183, 662, 11, "#a2b2b5", 500);
-    pill(56, 686, 94, 23, "ENTER / E", "#c2ebce", "#172631", 9);
-    text("선택한 승객이 다음 역에서 내릴 것 같으면 자리 잡기", 163, 698, 11, "#b2c0bc", 500);
-    ctx.fillStyle = "#e9f2e9"; roundRect(ctx, 1205, 628, 19, 19, 5); ctx.fill();
-    text("↵", 1214, 638, 12, "#213541", 800, "center");
-    text("자리 잡기", 1215, 668, 8, "#9dadac", 500, "center");
+    ctx.fillStyle = "#314650"; roundRect(ctx, 36, 610, 380, 111, 12); ctx.fill();
+    text("\uC790\uB9AC \uCC3E\uAE30", 56, 632, 10, "#91a4ad", 700);
+    pill(56, 648, 130, 25, "\uBC29\uD5A5\uD0A4 / WASD", "#405762", "#e3ece6", 9);
+    text("\uC2B9\uAC1D \uC120\uD0DD", 198, 661, 11, "#c0cbc6", 600);
+    pill(56, 683, 94, 24, "ENTER / E", "#c2ebce", "#172631", 9);
+    text("\uC790\uB9AC \uC7A1\uAE30", 164, 695, 11, "#c0cbc6", 600);
+    ctx.fillStyle = "rgba(10,17,25,.9)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.fill();
+    ctx.strokeStyle = "rgba(198,224,209,.14)"; roundRect(ctx, 432, 610, 812, 111, 12); ctx.stroke();
+    text("\uC120\uD0DD\uD55C \uC2B9\uAC1D", 454, 632, 11, "#8fa3ad", 650);
+    text(`${b.coach + 1}\uD638\uCC28 \u00b7 ${b.row === 0 ? "\uCC3D\uAC00" : "\uD1B5\uB85C"} ${b.col + 1}\uBC88`, 1222, 632, 11, "#9aadb3", 550, "right");
+    drawItemIcon(p.type, 490, 676, 48);
+    text(p.type.label, 528, 658, 21, "#f0f2eb", 800);
+    text(`${p.type.item}  \u00b7  ${actions[p.action]}`, 528, 692, 15, "#c5d4cd", 600);
   }
 
   function drawTitle() {
