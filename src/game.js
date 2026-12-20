@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   "use strict";
 
   const canvas = document.getElementById("game");
@@ -6,6 +6,13 @@
   const toast = document.getElementById("toast");
   const W = canvas.width, H = canvas.height;
   const stations = ["홍대입구", "강남", "신촌", "종로3가", "잠실"];
+  const stationSigns = [
+    { code: "239", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Hongik Univ.", before: "Hapjeong", beforeCode: "238", after: "Sinchon", afterCode: "240", transfer: [] },
+    { code: "222", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Gangnam", before: "Yeoksam", beforeCode: "221", after: "Gyodae", afterCode: "223", transfer: [{ n: "S", color: "#D4003B" }] },
+    { code: "240", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Sinchon", before: "Ewha", beforeCode: "241", after: "Hongik Univ.", afterCode: "239", transfer: [] },
+    { code: "329", line: "3\uD638\uC120", color: "#EF7C1C", dark: "#A64F14", en: "Jongno 3(sam)-ga", before: "Euljiro 3-ga", beforeCode: "330", after: "Anguk", afterCode: "328", transfer: [{ n: "1", color: "#0052A4" }, { n: "5", color: "#8B50A4" }] },
+    { code: "216", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", en: "Jamsil", before: "Jamsilsaenae", beforeCode: "217", after: "Jamsillaru", afterCode: "215", transfer: [{ n: "8", color: "#E6186C" }] }
+  ];
   const passengerTypes = [
     { id: "office", label: "회사원", item: "서류 가방", icon: "▣", color: "#4a6980", destinations: ["강남", "종로3가", "홍대입구"] },
     { id: "student", label: "학생", item: "전공책", icon: "▤", color: "#6b788d", destinations: ["신촌", "홍대입구", "종로3가"] },
@@ -124,10 +131,22 @@
 
   function drawBg() {
     const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, "#182536"); g.addColorStop(.48, "#111d2a"); g.addColorStop(1, "#1a2933");
+    g.addColorStop(0, "#172128"); g.addColorStop(.47, "#20292c"); g.addColorStop(1, "#121c22");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(170,203,199,.025)";
-    for (let i = 0; i < 90; i++) { const x = (i * 127) % W, y = (i * 79) % H; ctx.fillRect(x, y, 1, 1); }
+    // Subtle tiled platform wall, with the station board as the visual anchor.
+    ctx.strokeStyle = "rgba(214,230,221,.055)"; ctx.lineWidth = 1;
+    for (let y = 82; y < 607; y += 58) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    for (let y = 82, row = 0; y < 607; y += 58, row++) {
+      const offset = row % 2 ? 44 : 0;
+      for (let x = offset; x < W; x += 88) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 58); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "rgba(211,231,218,.045)"; ctx.fillRect(0, 598, W, 7);
+    ctx.fillStyle = "#111920"; ctx.fillRect(0, 726, W, 34);
+    ctx.fillStyle = "rgba(226,237,226,.055)"; ctx.fillRect(0, 726, W, 1);
   }
   function text(str, x, y, size, color = "#f2f4f1", weight = 500, align = "left") {
     ctx.font = `${weight} ${size}px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
@@ -166,15 +185,38 @@
     }
   }
   function drawStation() {
-    ctx.fillStyle = "rgba(201,223,214,.05)"; roundRect(ctx, 36, 91, 1208, 82, 12); ctx.fill();
-    ctx.strokeStyle = "rgba(205,226,214,.12)"; ctx.lineWidth = 1; roundRect(ctx, 36, 91, 1208, 82, 12); ctx.stroke();
-    pill(55, 105, 90, 22, `정차 ${state.stop + 1}`, "rgba(255,173,104,.13)", "#ffc38c", 10);
-    text("이번 역에서 내릴 승객을 찾아", 55, 145, 17, "#edf1ec", 700);
-    text("그 앞에 서세요.", 246, 145, 17, "#b8c7c1", 500);
-    const phrases = ["가방과 행동을 함께 살펴보면 힌트가 보여요.", "같은 소지품이어도 목적지는 다를 수 있어요.", "문을 보는 승객, 꼭 내리는 건 아니에요.", "행동 하나만 믿기엔 출근길은 복잡하죠.", "마지막 날이에요. 6초 안에 자리를 찾아요."];
-    text(phrases[state.day], 1222, 145, 11, "#899ba5", 500, "right");
-    text("환승 통로", 640, 187, 9, "#738491", 600, "center");
-    ctx.strokeStyle = "rgba(200,222,211,.25)"; ctx.setLineDash([3, 7]); ctx.beginPath(); ctx.moveTo(620, 199); ctx.lineTo(660, 199); ctx.stroke(); ctx.setLineDash([]);
+    const sign = stationSigns[state.day];
+    // Hanging station sign inspired by Seoul Metro platform signage.
+    ctx.strokeStyle = "rgba(206,219,210,.52)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(254, 75); ctx.lineTo(254, 94); ctx.moveTo(1026, 75); ctx.lineTo(1026, 94); ctx.stroke();
+    ctx.fillStyle = "rgba(0,0,0,.28)"; roundRect(ctx, 35, 101, 1210, 78, 16); ctx.fill();
+    ctx.fillStyle = sign.color; roundRect(ctx, 36, 92, 1208, 78, 16); ctx.fill();
+    ctx.strokeStyle = "rgba(245,247,237,.34)"; ctx.lineWidth = 1; roundRect(ctx, 36, 92, 1208, 78, 16); ctx.stroke();
+    ctx.fillStyle = sign.dark; roundRect(ctx, 46, 102, 393, 58, 10); ctx.fill();
+    ctx.fillStyle = sign.dark; roundRect(ctx, 841, 102, 393, 58, 10); ctx.fill();
+    // Central white station-name plate and route number.
+    ctx.fillStyle = "rgba(0,0,0,.27)"; roundRect(ctx, 429, 86, 422, 96, 42); ctx.fill();
+    ctx.fillStyle = "#f2f0e9"; roundRect(ctx, 424, 82, 432, 96, 42); ctx.fill();
+    ctx.strokeStyle = sign.color; ctx.lineWidth = 5; roundRect(ctx, 424, 82, 432, 96, 42); ctx.stroke();
+    ctx.fillStyle = sign.color; ctx.beginPath(); ctx.arc(482, 130, 29, 0, Math.PI * 2); ctx.fill();
+    text(sign.code, 482, 131, 16, "#ffffff", 800, "center");
+    text(stations[state.day], 649, 116, 25, "#17221d", 850, "center");
+    text(sign.en, 649, 146, 12, "#26332d", 650, "center");
+    // Neighbor stations, line name, and transfer colors.
+    text("\uC774\uC804 \uC5ED", 67, 118, 8, "rgba(255,255,255,.72)", 600);
+    text(sign.before, 67, 143, 16, "#ffffff", 750);
+    text(sign.beforeCode, 417, 143, 9, "rgba(255,255,255,.72)", 600, "right");
+    text("\uB2E4\uC74C \uC815\uCC28", 873, 118, 8, "rgba(255,255,255,.72)", 600);
+    text(sign.after, 873, 143, 16, "#ffffff", 750);
+    text(sign.afterCode, 1215, 143, 9, "rgba(255,255,255,.72)", 600, "right");
+    pill(1058, 107, 66, 20, sign.line, "rgba(255,255,255,.17)", "#ffffff", 9);
+    sign.transfer.forEach((line, i) => {
+      const x = 1132 + i * 31;
+      ctx.fillStyle = line.color; ctx.beginPath(); ctx.arc(x + 10, 117, 10, 0, Math.PI * 2); ctx.fill();
+      text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
+    });
+    ctx.fillStyle = "rgba(11,18,23,.72)"; roundRect(ctx, 282, 183, 716, 20, 10); ctx.fill();
+    text("\uC774\uBC88 \uC5ED\uC5D0\uC11C \uB0B4\uB9B4 \uC2B9\uAC1D\uC744 \uCC3E\uC544 \uADF8 \uC55E\uC5D0 \uC11C\uC138\uC694.", 640, 193, 10, "#d9e4dc", 650, "center");
   }
   function drawCoach(coach) {
     const x = 44 + coach * 568, y = 205, w = 550, h = 388;
@@ -202,15 +244,43 @@
       ctx.fillStyle = "#334853"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
     }
   }
+  function drawItemIcon(type, cx, cy, size) {
+    const scale = size / 28;
+    ctx.save(); ctx.translate(cx - 14 * scale, cy - 14 * scale); ctx.scale(scale, scale);
+    ctx.fillStyle = type.color; ctx.beginPath(); ctx.arc(14, 14, 13.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff9ed"; ctx.fillStyle = "#fff9ed"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (type.id === "office") {
+      roundRect(ctx, 5, 10, 18, 12, 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(10, 7); ctx.lineTo(18, 7); ctx.lineTo(18, 10); ctx.moveTo(5, 15); ctx.lineTo(23, 15); ctx.moveTo(12, 15); ctx.lineTo(12, 17); ctx.lineTo(16, 17); ctx.lineTo(16, 15); ctx.stroke();
+    } else if (type.id === "student") {
+      ctx.beginPath(); ctx.moveTo(5, 8); ctx.quadraticCurveTo(10, 7, 14, 10); ctx.quadraticCurveTo(18, 7, 23, 8); ctx.lineTo(23, 21); ctx.quadraticCurveTo(18, 20, 14, 23); ctx.quadraticCurveTo(10, 20, 5, 21); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(14, 22); ctx.moveTo(8, 12); ctx.lineTo(11, 13); ctx.moveTo(17, 13); ctx.lineTo(20, 12); ctx.stroke();
+    } else if (type.id === "camera") {
+      roundRect(ctx, 5, 10, 18, 12, 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(9, 10); ctx.lineTo(11, 7); ctx.lineTo(17, 7); ctx.lineTo(19, 10); ctx.stroke();
+      ctx.beginPath(); ctx.arc(14, 16, 4, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(14, 16, 1, 0, Math.PI * 2); ctx.fill();
+    } else if (type.id === "shopper") {
+      roundRect(ctx, 6, 11, 16, 12, 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 12); ctx.quadraticCurveTo(10, 6, 14, 6); ctx.quadraticCurveTo(18, 6, 18, 12); ctx.stroke();
+    } else if (type.id === "gym") {
+      ctx.beginPath(); ctx.moveTo(7, 14); ctx.lineTo(21, 14); ctx.moveTo(9, 10); ctx.lineTo(9, 18); ctx.moveTo(6, 11); ctx.lineTo(6, 17); ctx.moveTo(19, 10); ctx.lineTo(19, 18); ctx.moveTo(22, 11); ctx.lineTo(22, 17); ctx.stroke();
+    } else {
+      roundRect(ctx, 8, 9, 12, 15, 3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7, 8); ctx.lineTo(21, 8); ctx.moveTo(10, 6); ctx.lineTo(18, 6); ctx.moveTo(11, 13); ctx.lineTo(17, 13); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawPassenger(i) {
     const b = seatBox(i), p = state.passengers[i], focused = i === state.focus;
-    const seatColor = p.type.color;
+    // One shared deep navy upholstery color keeps all seat rows consistent.
+    const seatColor = "#1b2a49";
     ctx.fillStyle = focused ? "rgba(189,239,207,.19)" : "#3d525c";
     roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.fill();
     if (focused) {
       ctx.strokeStyle = "#c2f0d2"; ctx.lineWidth = 1.5; roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10); ctx.stroke();
     }
     ctx.fillStyle = seatColor; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.fill();
+    ctx.strokeStyle = "rgba(177,198,225,.36)"; ctx.lineWidth = 1; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.08)"; roundRect(ctx, b.x + 8, b.y + 13, b.w - 16, 5, 3); ctx.fill();
     const center = b.x + b.w / 2, headY = b.y + 26;
     ctx.fillStyle = ["#dbb796", "#c99a78", "#e1b994", "#b98268", "#d8ad8a"][i % 5];
@@ -220,8 +290,8 @@
     ctx.fillStyle = p.type.color; roundRect(ctx, center - 16, headY + 11, 32, 22, 9); ctx.fill();
     ctx.strokeStyle = "rgba(236,240,226,.25)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(center - 9, headY + 16); ctx.lineTo(center - 10, headY + 28); ctx.moveTo(center + 9, headY + 16); ctx.lineTo(center + 10, headY + 28); ctx.stroke();
-    ctx.fillStyle = "rgba(232,240,232,.9)"; roundRect(ctx, b.x + 6, b.y + b.h - 16, 30, 12, 5); ctx.fill();
-    text(p.type.icon, b.x + 21, b.y + b.h - 10, 9, "#263943", 800, "center");
+    // Large pictograms make each passenger's carried item readable at a glance.
+    drawItemIcon(p.type, b.x + b.w - 8, b.y + b.h - 12, 28);
     if (focused) {
       ctx.fillStyle = "#d5f5dc"; roundRect(ctx, center - 3, b.y - 15, 6, 6, 3); ctx.fill();
     }
