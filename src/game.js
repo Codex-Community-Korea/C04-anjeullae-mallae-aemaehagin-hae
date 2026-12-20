@@ -352,7 +352,7 @@
       }
     }
     assignSpecials();
-    // Spread the hints across the search window. Keep the last five seconds for the call.
+    // Spread the hints across the search window. Reserve the final interval for the role-specific call hint.
     const level=levels[state.day];
     const targets=state.passengers.filter(p=>p!==caller && p.destination===targetStation);
     const decoys=state.passengers.filter(p=>p!==caller && p.destination!==targetStation);
@@ -581,7 +581,7 @@
       text(line.n, x + 10, 117, line.n.length > 1 ? 6 : 9, "#ffffff", 800, "center");
     });
     const eventLabel=
-      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  하차 동작 "+levels[state.day].hints+"회";
+      state.event==="crowd"?"단체 하차   ·   최소 하차 인원 +2명":"소지품과 역 이름을 비교해 보세요  ·  진짜 신호 "+levels[state.day].hints+"회";
     if(villainPending()){
       const hint="곧 자리 경쟁 시작! 신호가 나오면 Space 연타!";
       pill(281,179,718,26,villain.label+" 등장  ·  "+hint,"#ffdc91","#152838",16);
@@ -1329,10 +1329,10 @@
   }
   function openBook(index=0){entry=index;state.screen="book";}
   const instructions=[
-    ["역 이름과 소지품을 비교하세요","전광판을 보고 이 역에서 내릴 승객을 찾으세요.","짐을 챙기는 동작과 화면 아래 통화 내용이 단서입니다."],
-    ["승객을 고르고 자리를 잡으세요","방향키 · WASD 또는 클릭으로 승객을 고르세요.","Space를 한 번 누르면 선택이 확정됩니다."],
-    ["경쟁 신호가 뜨면 Space를 연타하세요","일반 경쟁은 주 1회, 빌런 경쟁은 등장할 때마다","시작됩니다. 신호 후 3초 동안 50%를 넘기세요."],
-    ["하루에 기회는 3번입니다","오답 · 시간 초과 · 경쟁 패배 시 기회가 1회 줄어듭니다.","기회가 2회 이상이면 1회를 써서 다음 칸으로 갈 수 있습니다."]
+    ["전광판 중앙의 역을 확인하세요","그 역에서 내릴 승객을 찾으세요. 소지품을 살피고","화면 아래 통화 내용으로 목적지를 좁혀 보세요."],
+    ["승객을 고르고 Space를 한 번 누르세요","방향키 · WASD 또는 클릭으로 승객을 고릅니다.","일반 착석은 남은 기회당 100점, 순간 포착은 100점 추가!"],
+    ["경쟁 신호가 뜨면 Space를 연타하세요","일반 경쟁은 주 1회, 빌런과는 등장할 때마다 겨룹니다.","3초 뒤 내 비율이 50%를 넘어야 이깁니다."],
+    ["하루 3회, 기회를 모두 쓰면 게임 종료","오답 · 시간 초과 · 경쟁 패배 시 같은 칸에서 1회 차감.","2회 이상 남으면 1회를 써서 ‘다음 칸’으로 갈 수 있어요."]
   ];
   function panel(x,y,w,h,r,color){
     ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();
@@ -1361,8 +1361,8 @@
     panel(96,429,1088,2,1,"#cedddc");
     panel(634,290,2,280,1,"#cedddc");
     panel(650,615,560,90,16,"#473832");
-    text("트릭 주의!  엉덩이를 살짝 들어도 내리지 않을 수 있어요.",672,643,19,"#ffdc91",800);
-    text("주 후반에는 가짜 동작이 더 많아요. 소지품과 통화도 확인하세요.",672,676,17,"#fff3dd",600);
+    text("트릭 주의!  엉덩이를 들썩여도 짐만 들었다 놓으면 트릭!",672,643,19,"#ffdc91",800);
+    text("진짜는 몸도 문 쪽으로 기울여요. 주 후반엔 더 짧게 움직여요.",672,676,17,"#fff3dd",600);
     pill(70,628,272,60,"승객 도감  →","#354f60",mint,20);
     pill(358,628,272,60,"연습하기  →",mint,ink,20);
   }
@@ -1528,7 +1528,7 @@
     drawCaption("앉을래 말래",190);
     drawCaption("애매하긴 해★",264);
     text(role.line, 71, 329, 17, "#c5d1ce", 500);
-    text("누가 다음 역에서 내릴지 맞혀보세요.", 71, 357, 17, "#c5d1ce", 500);
+    text("전광판 중앙의 역에서 내릴 승객을 맞혀 보세요.", 71, 357, 17, "#c5d1ce", 500);
     text("오늘의 주인공",70,395,14,"#d2e0df",700);
     text("← → 선택    ·    SPACE 시작",584,395,13,"#adc1c7",600,"right");
     roles.forEach((r,i)=>{
