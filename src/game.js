@@ -243,14 +243,16 @@
 ];
   const actions = ["문 쪽을 살핀다", "가방을 정리한다", "휴대폰을 확인한다", "잠시 졸고 있다"];
   const dayNames = ["월요일", "화요일", "수요일", "목요일", "금요일"];
-  const roundSeconds = 10, hintSeconds = 5;
+  let roundSeconds, hintSeconds;
   const roles = [
-    {name:"대학생", route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
-    {name:"직장인", route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
+    {name:"대학생", difficulty:"보통", seconds:10, hint:5, route:"등굣길", verb:"등교", color:"#abd8ff", avatar:1, line:"1교시 전에 잠깐이라도 눈을 붙이고 싶다…"},
+    {name:"직장인", difficulty:"어려움", seconds:8, hint:3, route:"출근길", verb:"출근", color:"#baf1cf", avatar:0, line:"아침 회의 전에 잠깐이라도 앉아 가고 싶다…"}
   ];
   let role = roles[1];
   function chooseRole(index) {
     role = roles[index];
+    roundSeconds = role.seconds;
+    hintSeconds = role.hint;
     document.querySelector(".top-note").lastChild.textContent = " " + role.route + " 생존 훈련";
     document.title = role.route + " · 앉을래 말래, 애매하긴 해";
   }
@@ -1171,7 +1173,7 @@
       text((seat.row?"아래":"위")+" "+(seat.col+1)+"번",957,665,15,"#ffda86",650);
       text("“"+caller.line+"”",846,700,19,"#fff3d8",700);
     } else {
-      text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 5초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
+      text(caller.taken?"다른 승객의 행동을 살펴보세요":"남은 시간 "+hintSeconds+"초에 통화 힌트 공개",846,675,16,"#a7bac4",600);
     }
     if(p.taken){text("이미 자리를 잡은 승객",466,680,20,"#ffa28c",700);return;}
     portrait(p.type.k,462,640,.96,p.action);
@@ -1188,9 +1190,9 @@
     {station:"신촌", title:"통화 속에서 목적지를 찾아봐",
      hint:"노란 통화 표시를 확인해. 짐을 챙겨도 계속 타는 승객이 있어.",
      cards:[[1,2],[3,1],[0,0]], answer:0,
-     why:"대학생은 신촌에서 만나기로 했어. 실전에서는 5초가 남으면 하단에 통화 내용이 떠."},
+     get why(){return "대학생은 신촌에서 만나기로 했어. 실전에서는 "+hintSeconds+"초가 남으면 하단에 통화 내용이 떠."}},
     {station:"강남", title:"잠에서 깬 순간을 놓치지 마",
-     hint:"실전 탐색 시간은 10초야. 졸다가 문 쪽을 보는 승객을 찾아봐.",
+     get hint(){return "실전 탐색 시간은 "+roundSeconds+"초야. 졸다가 문 쪽을 보는 승객을 찾아봐."},
      cards:[[5,3],[8,0],[0,3]], answer:2,
      why:"회사원이 졸다 깨서 문을 봤어. 실전에서는 다시 잠드는 승객도 있으니 다른 단서도 살펴봐."}
   ];
@@ -1275,14 +1277,44 @@
     return i>=0&&i<3&&y>=617&&y<=675&&x-70-i*175<=164?i:-1;
   }
   function openBook(index=0){entry=index;state.screen="book";}
-  const guide=[
-    ["01","내릴 사람 찾기","전광판의 역 이름과 승객의 소지품을 비교해 봐.","월요일부터 금요일까지 매일 앉으면 성공!"],
-    ["02","짧은 동작 관찰하기","짐을 들고 문 쪽으로 몸을 기울이는지 살펴봐.","바로 맞히면 100점 추가. 마지막 5초엔 통화 힌트도 나와."],
-    ["03","자리 선택하기","방향키나 WASD로 이동하거나 승객을 클릭해.","Space를 한 번 눌러 자리를 선택해."],
-    ["04","자리 경쟁과 빌런","주 1회 일반 경쟁 외에 빌런이 등장할 때마다 자동 경쟁!","시작 신호가 나오면 3초 동안 Space를 연타해."],
-    ["05","같은 칸에서 재도전","매일 기회 3회. 오답, 시간 초과, 경쟁 패배 때마다","기회가 하나 줄고 같은 칸에서 다시 시작해."],
-    ["06","다음 칸으로 이동하기","‘다음 칸’ 버튼으로 기회 하나를 써서 승객을 바꿔.","마지막 기회에는 이동할 수 없어."]
+  const instructions=[
+    ["역 이름과 소지품을 비교하세요","전광판을 보고 이 역에서 내릴 승객을 찾으세요.","짐을 챙기는 동작과 화면 아래 통화 내용이 단서입니다."],
+    ["승객을 고르고 자리를 잡으세요","방향키 · WASD 또는 클릭으로 승객을 고르세요.","Space를 한 번 누르면 선택이 확정됩니다."],
+    ["경쟁 신호가 뜨면 Space를 연타하세요","일반 경쟁은 주 1회, 빌런 경쟁은 등장할 때마다","시작됩니다. 신호 후 3초 동안 50%를 넘기세요."],
+    ["하루에 기회는 3번입니다","오답 · 시간 초과 · 경쟁 패배 시 기회가 1회 줄어듭니다.","기회가 2회 이상이면 1회를 써서 다음 칸으로 갈 수 있습니다."]
   ];
+  function panel(x,y,w,h,r,color){
+    ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();
+  }
+  function manual(){
+    const ink="#142e40", mint="#96efd0";
+    text("월요일부터 금요일까지 매일 자리를 잡으면 성공입니다.",320,76,19,"#c6dbdf",600);
+    panel(70,130,1140,112,18,"#24404e");
+    text("난이도 선택",96,166,22,mint,800);
+    text("직장인이 더 어렵습니다.",96,205,17,"#fff",600);
+    roles.forEach((r,i)=>{
+      const x=385+i*422;
+      panel(x-25,149,2,74,1,"#466473");
+      text(r.name,x,165,23,"#fff",800);
+      pill(x+88,149,82,31,r.difficulty,i?"#ffcc80":r.color,ink,16);
+      text("탐색 "+r.seconds+"초   ·   남은 "+r.hint+"초에 통화 힌트 공개",x,205,19,r.color,650);
+    });
+    panel(70,264,1140,332,18,"#eff5f2");
+    instructions.forEach(([title,a,b],i)=>{
+      const x=98+i%2*564,y=309+Math.floor(i/2)*161;
+      pill(x,y-17,34,34,String(i+1),"#126b60","#fff",18);
+      text(title,x+47,y,22,ink,850);
+      text(a,x,y+45,18,"#334e59",550);
+      text(b,x,y+76,18,"#334e59",550);
+    });
+    panel(96,429,1088,2,1,"#cedddc");
+    panel(634,290,2,280,1,"#cedddc");
+    panel(650,615,560,90,16,"#473832");
+    text("트릭 주의!  엉덩이를 살짝 들어도 내리지 않을 수 있어요.",672,643,19,"#ffdc91",800);
+    text("주 후반에는 가짜 동작이 더 많아요. 소지품과 통화도 확인하세요.",672,676,17,"#fff3dd",600);
+    pill(70,628,272,60,"승객 도감  →","#354f60",mint,20);
+    pill(358,628,272,60,"연습하기  →",mint,ink,20);
+  }
   function drawInfo(){
     drawBg();
     const book=state.screen==="book", mint="#baf1cf", sub="#bbced9";
@@ -1305,21 +1337,7 @@
       }
       drawRoster(entry);
       text(special?"같은 칸에서 재도전해도 빌런은 남아 있어요.":"목적지 후보와 행동, 통화 내용을 함께 살펴보세요.",70,691,17,sub,600);
-    }else{
-      guide.forEach(([n,title,a,b],i)=>{
-        const x=70+i%2*580,y=127+Math.floor(i/2)*158;
-        ctx.fillStyle="#203646";roundRect(ctx,x,y,558,140,18);ctx.fill();
-        pill(x+23,y+20,48,30,n,"#385764",mint,16);
-        text(title,x+85,y+36,22,"#fff",800);
-        text(a,x+26,y+79,18,sub,550);
-        text(b,x+26,y+108,18,sub,550);
-      });
-      ctx.fillStyle="#423634";roundRect(ctx,650,613,558,90,18);ctx.fill();
-      text("트릭 주의!  엉덩이를 살짝 들어도 안 내릴 수 있어.",676,640,20,"#ffdf84",800);
-      text("주 후반엔 가짜 동작이 더 많아. 소지품과 통화도 확인해 봐.",676,674,18,"#fff0dc",600);
-      pill(70,628,272,60,"승객 도감  →","#354f60",mint,20);
-      pill(358,628,272,60,"연습하기  →",mint,"#142630",20);
-    }
+    }else manual();
   }
   function drawRoster(active=-1){
     passengerTypes.forEach((t,i)=>{
@@ -1356,13 +1374,82 @@
     });
     ctx.restore();
   }
-  function drawTitle() {
-    drawBg();
+  function drawPlatform(){
+    const ink="#102338",mint="#74e5ba",light="#fff2c4";
+    const sky=ctx.createLinearGradient(0,0,0,760);
+    sky.addColorStop(0,"#29406a");sky.addColorStop(.59,"#ffac82");sky.addColorStop(1,ink);
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    const line=(x,y,u,v,w,c)=>{
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke();
+    };
+    panel(655,184,100,100,50,"#ffdd98");
+    for(let i=0;i<18;i++){
+      const x=530+i*45,y=250+i*63%143;
+      panel(x,y,44,480-y,2,"#445477");
+      for(let j=0;j<5;j++)panel(x+8,y+10+j*21,22,7,1,j%3?"#607394":"#ffd596");
+    }
+    panel(0,460,W,300,0,ink);
+    for(let i=0;i<11;i++)panel(650,460+i*i*3,630,4+i,1,"#294159");
+    for(const d of [-1,1])line(960+d*45,460,960+d*256,760,12,"#92a6b3");
+    panel(0,0,W,86,0,"#15293c");
+    for(let i=0;i<8;i++)line(530+i*108,0,635+i*88,86,9,"#233c52");
+    panel(535,55,750,10,4,light);
+    for(const x of [645,1240])panel(x,80,27,434,2,"#2b4056");
+    panel(0,0,646,760,0,"#122a3b");
+    for(let i=0;i<14;i++)for(let j=0;j<12;j++)panel(i*50-25*(j%2),j*62,48,60,2,"#172f40");
+    panel(0,112,645,7,2,"#327669");
+    panel(60,89,540,50,20,"#172f40");
+    pill(70,96,163,36,"②  SUBWAY WAR",mint,ink,16);
+    panel(615,0,18,760,2,"#203d50");
+    panel(632,0,6,760,1,"#476076");
+    // Elevated station, inbound local train
     ctx.save();
-    ctx.fillStyle = "rgba(210,233,218,.035)"; ctx.fillRect(0, 0, W, H);
-    drawRoster();
+    ctx.translate(0,Math.sin(performance.now()/600)*1.6);
+    panel(783,166,350,118,36,"#435c70");
+    panel(703,184,512,458,77,ink);
+    panel(712,192,494,425,68,"#d2e5e5");
+    panel(724,204,470,312,54,"#20364b");
+    pill(828,220,262,45,"●   "+(role.avatar?"신촌":"강남")+" 방면    급행","#091d2c","#ffcf76",21);
+    for(let i=0;i<2;i++){
+      const x=743+224*i;
+      panel(x,278,208,199,23,ink);
+      panel(x+6,284,196,185,18,"#53718a");
+      ctx.save();roundRect(ctx,x+6,284,196,185,18);ctx.clip();
+      panel(x,295,208,7,1,light);
+      for(const k of [44,157]){
+        line(x+k,301,x+k,325,4,mint);
+        line(x+k,325,x+k-12,345,4,mint);
+        line(x+k,325,x+k+12,345,4,mint);
+        line(x+k-12,345,x+k+12,345,4,mint);
+      }
+      portrait(i?4:2,x+5,352,1.72);
+      portrait(i?0:1,x+91,360,1.85);
+      line(x+138,270,x+30,480,35,"#ffffff12");
+      ctx.restore();
+    }
+    panel(712,503,494,41,3,"#159878");
+    panel(712,503,494,6,2,mint);
+    text("S  0 2  0 5",959,524,17,"#fff",850,"center");
+    for(const x of [750,1074]){
+      panel(x,554,94,38,17,ink);
+      ctx.save();ctx.shadowBlur=22;ctx.shadowColor="#ffcc64";
+      panel(x+7,561,80,24,12,light);ctx.restore();
+    }
+    panel(876,572,166,69,15,ink);
+    panel(906,587,106,36,9,"#40566c");
     ctx.restore();
-    pill(69, 100, 145, 28, "SUBWAY WAR", "rgba(185,239,207,.12)", "#c0efd0", 12);
+    panel(639,690,641,70,0,"#526579");
+    panel(639,690,641,8,0,"#cfdbdd");
+    panel(639,711,641,31,1,"#ffc75d");
+    for(let i=0;i<39;i++)panel(648+i*17,718,8,17,4,"#dc9841");
+    panel(763,85,396,61,9,ink);
+    text("월",798,116,18,mint,800,"center");
+    line(826,116,1090,116,5,mint);
+    for(let i=0;i<5;i++)panel(818+i*66,108,16,16,8,"#fff");
+    text("금",1121,116,18,mint,800,"center");
+  }
+  function drawTitle() {
+    ctx.save();drawPlatform();ctx.restore();
     drawCaption("앉을래 말래",190);
     drawCaption("애매하긴 해★",264);
     text(role.line, 71, 329, 17, "#c5d1ce", 500);
@@ -1375,8 +1462,8 @@
       roundRect(ctx,x,415,250,98,15);ctx.fill();
       portrait(r.avatar,x+14,424,1);
       text(r.name,x+86,448,21,active?"#142630":"#e7f0ee",800);
-      text(r.route,x+86,480,16,active?"#305466":r.color,650);
-      if(active) pill(x+188,430,48,24,"선택","#203949",r.color,12);
+      text(r.route+" · "+r.seconds+"초",x+86,480,16,active?"#305466":r.color,650);
+      pill(x+171,433,69,29,r.difficulty,i?"#ffcc80":"#d6eeff","#142630",15);
     });
     ctx.fillStyle=role.color;roundRect(ctx,70,540,514,56,13);ctx.fill();
     text(role.verb+" 시작하기   →",327,568,19,"#142630",800,"center");
@@ -1535,8 +1622,7 @@
       return;
     }
     if(state.screen==="title"){
-      const i=cardIndex(x,y),menu=menuIndex(x,y);
-      if(i>=0){openBook(i);return;}
+      const menu=menuIndex(x,y);
       if(menu===0){state.screen="guide";return;}
       if(menu===1){openBook();return;}
       if(menu===2){practice();return;}
