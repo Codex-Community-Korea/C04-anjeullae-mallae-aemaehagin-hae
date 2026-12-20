@@ -40,13 +40,30 @@
   youtubeApi.async = true;
   document.head.appendChild(youtubeApi);
   const W = canvas.width, H = canvas.height;
-  const stations = ["홍대입구", "강남", "신촌", "종로3가", "잠실"];
-  const stationSigns = [
-    { code: "239", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\ud569\uc815", beforeCode: "238", after: "\uc2e0\ucd0c", afterCode: "240", transfer: [] },
-    { code: "222", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc5ed\uc0bc", beforeCode: "221", after: "\uad50\ub300", afterCode: "223", transfer: [{ n: "S", color: "#D4003B" }] },
-    { code: "240", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc774\ub300", beforeCode: "241", after: "\ud64d\ub300\uc785\uad6c", afterCode: "239", transfer: [] },
-    { code: "329", line: "3\uD638\uC120", color: "#EF7C1C", dark: "#A64F14", before: "\uc744\uc9c0\ub85c3\uac00", beforeCode: "330", after: "\uc548\uad6d", afterCode: "328", transfer: [{ n: "1", color: "#0052A4" }, { n: "5", color: "#8B50A4" }] },
-    { code: "216", line: "2\uD638\uC120", color: "#00A84F", dark: "#08723b", before: "\uc7a0\uc2e4\uc0c8\ub0b4", beforeCode: "217", after: "\uc7a0\uc2e4\ub098\ub8e8", afterCode: "215", transfer: [{ n: "8", color: "#E6186C" }] }
+  // Each draw carries the complete sign so labels and seat checks stay in sync.
+  function station(name, code, before, after, transfers = []) {
+    const line = Math.floor(code / 100);
+    const colors = {2:["#00A84F","#08723b"],3:["#EF7C1C","#A64F14"]};
+    const [color,dark] = colors[line];
+    return {name, code, before, after, beforeCode:code-1, afterCode:code+1,
+      line:line+"호선", color, dark, transfer:transfers.map(([n,color])=>({n,color}))};
+  }
+  const stationPool = [
+    station("홍대입구",239,"합정","신촌",[["공항","#0090D2"],["경의","#77C4A3"]]),
+    station("강남",222,"역삼","교대",[["S","#D4003B"]]),
+    station("신촌",240,"홍대입구","이대"),
+    station("종로3가",329,"안국","을지로3가",[["1","#0052A4"],["5","#8B50A4"]]),
+    station("잠실",216,"잠실나루","잠실새내",[["8","#E6186C"]]),
+    station("합정",238,"당산","홍대입구",[["6","#CD7C2F"]]),
+    station("성수",211,"뚝섬","건대입구"),
+    station("건대입구",212,"성수","구의",[["7","#747F00"]]),
+    station("역삼",221,"선릉","강남"),
+    station("삼성",219,"종합운동장","선릉"),
+    station("종합운동장",218,"잠실새내","삼성",[["9","#BDB092"]]),
+    station("이대",241,"신촌","아현"),
+    station("압구정",336,"옥수","신사"),
+    station("안국",328,"경복궁","종로3가"),
+    station("교대",223,"강남","서초",[["3","#EF7C1C"]])
   ];
   const passengerTypes = [
   {
@@ -58,7 +75,10 @@
     "destinations": [
       "강남",
       "종로3가",
-      "홍대입구"
+      "홍대입구",
+      "역삼",
+      "삼성",
+      "교대"
     ],
     "prep": "가방을 챙긴다"
   },
@@ -71,7 +91,10 @@
     "destinations": [
       "신촌",
       "홍대입구",
-      "종로3가"
+      "종로3가",
+      "이대",
+      "건대입구",
+      "교대"
     ],
     "prep": "책을 덮는다"
   },
@@ -84,7 +107,10 @@
     "destinations": [
       "홍대입구",
       "잠실",
-      "신촌"
+      "신촌",
+      "성수",
+      "안국",
+      "합정"
     ],
     "prep": "렌즈를 정리한다"
   },
@@ -97,7 +123,10 @@
     "destinations": [
       "잠실",
       "홍대입구",
-      "종로3가"
+      "종로3가",
+      "삼성",
+      "압구정",
+      "이대"
     ],
     "prep": "쇼핑백을 모은다"
   },
@@ -109,7 +138,9 @@
     "color": "#f6efe6",
     "destinations": [
       "잠실",
-      "강남"
+      "강남",
+      "종합운동장",
+      "건대입구"
     ],
     "prep": "모자를 고쳐 쓴다"
   },
@@ -119,13 +150,7 @@
     "label": "일반승객",
     "item": "헤드폰",
     "color": "#738397",
-    "destinations": [
-      "홍대입구",
-      "강남",
-      "신촌",
-      "종로3가",
-      "잠실"
-    ],
+    "destinations": stationPool.map(s => s.name),
     "prep": "헤드폰을 뺀다"
   },
   {
@@ -136,7 +161,10 @@
     "color": "#6556a4",
     "destinations": [
       "강남",
-      "종로3가"
+      "종로3가",
+      "성수",
+      "역삼",
+      "삼성"
     ],
     "prep": "노트북을 닫는다"
   },
@@ -148,7 +176,10 @@
     "color": "#e86654",
     "destinations": [
       "홍대입구",
-      "신촌"
+      "신촌",
+      "이대",
+      "건대입구",
+      "안국"
     ],
     "prep": "화구통을 챙긴다"
   },
@@ -161,7 +192,10 @@
     "destinations": [
       "홍대입구",
       "종로3가",
-      "잠실"
+      "잠실",
+      "안국",
+      "합정",
+      "압구정"
     ],
     "prep": "손잡이를 뽑는다"
   },
@@ -173,7 +207,10 @@
     "color": "#41af99",
     "destinations": [
       "신촌",
-      "잠실"
+      "잠실",
+      "교대",
+      "압구정",
+      "역삼"
     ],
     "prep": "가방을 당긴다"
   },
@@ -185,7 +222,10 @@
     "color": "#a2444b",
     "destinations": [
       "홍대입구",
-      "종로3가"
+      "종로3가",
+      "합정",
+      "건대입구",
+      "종합운동장"
     ],
     "prep": "기타를 고쳐 멘다"
   },
@@ -197,7 +237,10 @@
     "color": "#438351",
     "destinations": [
       "강남",
-      "잠실"
+      "잠실",
+      "성수",
+      "압구정",
+      "종합운동장"
     ],
     "prep": "꽃을 품에 안는다"
   }
@@ -254,12 +297,28 @@
     clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove("show"), 1250);
   }
 
+  let remainingStations = [];
+  let currentStation;
+  let previousStart;
   function newRound() {
+    // A week has at most seven playable rounds, including two retries.
+    const options = remainingStations.filter(s => s !== currentStation &&
+      (remainingStations.length !== stationPool.length || s !== previousStart));
+    currentStation = pick(options);
+    if (remainingStations.length === stationPool.length) previousStart = currentStation;
+    remainingStations.splice(remainingStations.indexOf(currentStation), 1);
     state.timeLeft = daySeconds[state.day];
-    const targetStation = stations[state.day];
+    const targetStation = currentStation.name;
+    // Keep early rounds approachable even at less common destinations.
+    const eligible = passengerTypes.filter(t => t.destinations.includes(targetStation));
+    const seats = Array.from({length:28}, (_,i) => i);
+    const reserved = new Set();
+    for (let j=0; j<[4,3,3,2,2][state.day]; j++) {
+      reserved.add(seats.splice(rand(seats.length),1)[0]);
+    }
     state.passengers = Array.from({ length: 28 }, (_, i) => {
-      const type = pick(passengerTypes);
-      const destination = pick(type.destinations);
+      const type = pick(reserved.has(i) ? eligible : passengerTypes);
+      const destination = reserved.has(i) ? targetStation : pick(type.destinations);
       const isTarget = destination === targetStation;
       const fake = .12 + state.day * .04 + ([3,8].includes(type.k) ? .16 : 0);
       const action = Math.random() < (isTarget ? .82 : fake)
@@ -267,13 +326,6 @@
         : (Math.random() < ([1,9].includes(type.k) ? .75 : .25) ? 3 : 2);
       return { type, destination, action, id: i, left: false };
     });
-    if (!state.passengers.some(p => p.destination === targetStation)) {
-      const chosen = state.passengers[rand(28)];
-      const candidates = passengerTypes.filter(t => t.destinations.includes(targetStation));
-      chosen.type = pick(candidates);
-      chosen.destination = targetStation;
-      chosen.action = Math.random() < .68 ? pick([0, 1]) : pick([2, 3]);
-    }
     // Stagger transitions, preserving the sampled final clue and destination.
     for (const p of state.passengers) {
       p.changed = -1;
@@ -288,21 +340,24 @@
   }
   function startGame() {
     switchMusic(musicTracks.game);
+    shuffleWeek(); intro=0;
+    remainingStations = stationPool.slice();
     state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
     newRound();
   }
   function selectedPassenger() { return state.passengers[state.focus]; }
 
   function attemptSeat() {
-    if (state.screen !== "play") return;
+    if (state.screen !== "play" || intro>0) return;
     const p = selectedPassenger();
     state.flash = 1;
-    if (p.destination === stations[state.day]) {
+    if (p.destination === currentStation.name) {
       const points = Math.max(100, 300 - state.stop * 100);
       state.score += points;
-      showToast(`${points}점 · 자리를 잡았다!`);
-      state.result = { kind: "day", points, passenger: p, station: stations[state.day] };
+      toast.classList.remove("show");
+      state.result = { kind: "day", points, passenger: p, station: currentStation.name };
       if (state.day === 4) {
+        showToast(`+${points}점 · 금요일 착석 성공!`);
         state.screen = "clear";
         switchMusic(null);
         if (state.score > state.savedBest) {
@@ -310,10 +365,7 @@
           localStorage.setItem("sitBest", String(state.score));
         }
       } else {
-        state.day++;
-        state.misses = 0;
-        state.stop = 0;
-        newRound();
+        intro=duration;
       }
       return;
     }
@@ -328,7 +380,7 @@
   }
 
   function moveFocus(dx, dy) {
-    if (state.screen !== "play") return;
+    if (state.screen !== "play" || intro>0) return;
     const b = seatBox(state.focus);
     let coach = b.coach, row = b.row, col = b.col;
     if (dx) {
@@ -393,7 +445,7 @@
     }
   }
   function drawStation() {
-    const sign = stationSigns[state.day];
+    const sign = currentStation;
     // Hanging station sign inspired by Seoul Metro platform signage.
     ctx.strokeStyle = "rgba(206,219,210,.52)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(254, 75); ctx.lineTo(254, 94); ctx.moveTo(1026, 75); ctx.lineTo(1026, 94); ctx.stroke();
@@ -408,7 +460,7 @@
     ctx.strokeStyle = sign.color; ctx.lineWidth = 5; roundRect(ctx, 424, 82, 432, 96, 42); ctx.stroke();
     ctx.fillStyle = sign.color; ctx.beginPath(); ctx.arc(482, 130, 29, 0, Math.PI * 2); ctx.fill();
     text(sign.code, 482, 131, 16, "#ffffff", 800, "center");
-    text(stations[state.day], 649, 130, 25, "#17221d", 850, "center");
+    text(currentStation.name, 649, 130, 25, "#17221d", 850, "center");
     // Neighbor stations, line name, and transfer colors.
     text("\uC774\uC804 \uC5ED", 67, 118, 8, "rgba(255,255,255,.72)", 600);
     text(sign.before, 67, 143, 16, "#ffffff", 750);
@@ -425,30 +477,215 @@
     ctx.fillStyle = "rgba(11,18,23,.72)"; roundRect(ctx, 282, 183, 716, 20, 10); ctx.fill();
     text("\uC774\uBC88 \uC5ED\uC5D0\uC11C \uB0B4\uB9B4 \uC2B9\uAC1D\uC744 \uCC3E\uC544 \uADF8 \uC55E\uC5D0 \uC11C\uC138\uC694.", 640, 193, 10, "#d9e4dc", 650, "center");
   }
+  // A week's art is sampled independently from its stations.
+  const themes = [
+    {name:"한강의 아침",ambient:"#66cafa",accent:"#d1e6e2",sky:"#56b8e9",haze:"#fbf4cb",far:"#74b2c9",near:"#397ca3",light:"#ffe392"},
+    {name:"비 내리는 도심",ambient:"#5278a5",accent:"#9ab6d1",sky:"#394974",haze:"#b9d7df",far:"#617fa0",near:"#2c405f",light:"#ffd286"},
+    {name:"노을빛 철교",ambient:"#ff9854",accent:"#f3b381",sky:"#ff835d",haze:"#ffe29a",far:"#dd8268",near:"#7a4055",light:"#ffeda9"},
+    {name:"벚꽃길",ambient:"#ff98c2",accent:"#ffe1e1",sky:"#aab6ed",haze:"#fff2ed",far:"#aca3c5",near:"#72587a",light:"#ffb7cf"},
+    {name:"네온 야경",ambient:"#ab83ff",accent:"#b397ea",sky:"#16153b",haze:"#9b59b6",far:"#503e89",near:"#202351",light:"#5bf7ee"}
+  ];
+  let week=[], intro=0;
+  function shuffleWeek(){
+    const last=week[0], pool=themes.slice();
+    week=[];
+    while(pool.length){
+      const available=week.length ? pool : pool.filter(t=>t!==last);
+      week.push(pool.splice(pool.indexOf(pick(available)),1)[0]);
+    }
+  }
+  const artCache=new Map();
+  function backdrop(t){
+    if(artCache.has(t)) return artCache.get(t);
+    const layer=document.createElement("canvas");
+    layer.width=W; layer.height=H;
+    const c=layer.getContext("2d"), k=themes.indexOf(t);
+    function rect(x,y,w,h,color,r=0){
+      c.fillStyle=color;
+      if(r){roundRect(c,x,y,w,h,r);c.fill();}
+      else c.fillRect(x,y,w,h);
+    }
+    function disk(x,y,r,color){
+      c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+    }
+    function stroke(x,y,u,v,w,color){
+      c.lineWidth=w;c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+    }
+    let seed=32;
+    function random(n){seed=seed*16807%2147483647;return Math.floor(seed/2147483647*n);}
+    const sky=c.createLinearGradient(0,210,0,431);
+    sky.addColorStop(0,t.sky);sky.addColorStop(.57,t.sky);sky.addColorStop(1,t.haze);
+    rect(0,76,W,534,t.near);
+    rect(0,205,W,395,sky);
+    for(let i=0;i<62;i++){
+      const x=random(W), y=210+random(161);
+      if(k===4)rect(x,y,2,2,"#fffada");
+      else rect(x,y,random(58)+8,random(5)+2,"#ffffff35");
+    }
+    if(k!==1){
+      const x=[212,0,944,755,360][k];
+      disk(x,374,32,"#fff4bf45");disk(x,374,23,k===4?"#f9e7ff":"#fff8ca");
+      if(k===4)disk(x+8,368,19,t.sky);
+    }
+    for(let j=0;j<2;j++){
+      for(let x=0;x<W;){
+        const w=14+random(27),y=402+j*9-random([29,54,22,20,53][k]);
+        const color=j?t.near:t.far;
+        rect(x,y,w,440-y,color);
+        rect(x+4,y-4,8,4,color);
+        if(k===4)rect(x,y,w,2,random(2)?t.light:"#ff79c9");
+        for(let u=x+4;u<x+w-3;u+=7)
+          for(let v=y+5;v<416;v+=8)
+            if(random(3)===0)rect(u,v,4,3,k===1||k===4?t.light:"#ffffff60");
+        x+=w+2;
+      }
+    }
+    if(k===0||k===2){
+      rect(0,409,W,27,k===0?"#58b9d3":"#ffab6d");
+      for(let i=0;i<150;i++)rect(random(W),410+random(23),random(38),2,t.light);
+      for(let x=0;x<W;x+=140){
+        rect(x,403,7,26,t.near);
+        if(k===2){
+          stroke(x,403,x+70,372,4,t.near);stroke(x+70,372,x+140,403,4,t.near);
+          for(let j=1;j<10;j++)rect(x+j*14,403,2,-6*Math.min(j,10-j),t.near);
+        }
+      }
+      rect(0,402,W,5,t.near);
+    }
+    if(k===3){
+      for(let x=0;x<W;x+=96){
+        stroke(x,436,x+9,385,7,"#593e5b");
+        for(let j=0;j<35;j++)disk(x+random(88)-38,375+random(28),6+random(9),["#db739d","#f59eba","#ffd0da","#fff0ee"][Math.floor(j/9)]);
+      }
+      for(let i=0;i<110;i++)rect(random(W),350+random(83),5,3,"#ffe5f0");
+    }
+    if(k===1)for(let i=0;i<470;i++){
+      const x=random(W),y=210+random(218);
+      stroke(x,y,x-3,y+random(12)+4,1.5,"#d3f5ff8c");
+    }
+    artCache.set(t,layer);
+    return layer;
+  }
+  // Time remaining, in seconds. Swap rounds only while the doors are shut.
+  const duration=2.3, closed=1.4, opening=.4;
+  const thoughts=[
+    ["벌써 월요일이라고?", "아직 화요일밖에 안 됐어?", "반만 버티자…", "내일만 버티면 된다…", "퇴근까지 몇 시간 남았지?"],
+    ["1교시 신청한 나 누구냐…", "오늘은 휴강 아니겠지…", "공강이 필요해…", "과제 제출했나…?", "수업 끝나면 바로 놀러 간다!"]
+  ];
+  function advanceDoors(seconds){
+    const next=Math.max(0,intro-seconds);
+    if(intro>closed && next<=closed){
+      state.day++;
+      state.misses=0;
+      state.stop=0;
+      newRound();
+    }
+    intro=next;
+  }
+  function ease(t){
+    t=clamp(t,0,1);
+    return t*t*(3-2*t);
+  }
+  function dayCard(){
+    const shut=ease(Math.min((1.8-intro)/.4,intro/opening));
+    if(shut<=0) return;
+    ctx.save();
+    function box(x,y,w,h,r,color){
+      ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();
+    }
+    const metal=ctx.createLinearGradient(0,0,0,H);
+    ["#8598a4","#e2e9ea","#a5bac4","#d4dfe2","#758794"].forEach((v,i)=>metal.addColorStop(i/4,v));
+    for(const side of [-1,1]){
+      ctx.save();
+      ctx.translate(640+side*640*(1-shut),0);ctx.scale(side,1);
+      box(0,0,642,H,0,metal);
+      box(0,0,10,H,0,"#172630");box(10,0,4,H,0,"#ffffff99");
+      box(60,107,518,400,42,"#566975");
+      box(64,111,510,392,38,"#192e3a");
+      const glass=ctx.createLinearGradient(0,120,0,490);
+      glass.addColorStop(0,"#355769");glass.addColorStop(1,"#162730");
+      box(73,120,492,374,30,glass);
+      for(const x of [265,344]){
+        ctx.fillStyle="#ffffff0b";ctx.beginPath();ctx.moveTo(x,120);
+        ctx.lineTo(x+49,120);ctx.lineTo(x-109,494);ctx.lineTo(x-158,494);ctx.fill();
+      }
+      box(10,547,630,32,0,currentStation.color);
+      box(10,584,630,5,0,currentStation.color);
+      box(10,721,630,39,0,"#465865");
+      for(let j=0;j<3;j++){
+        ctx.strokeStyle="#fff9dc";ctx.lineWidth=4;ctx.beginPath();
+        ctx.moveTo(69+j*20,554);ctx.lineTo(60+j*20,563);ctx.lineTo(69+j*20,572);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(intro<=closed && intro>=opening){
+      const theme=week[state.day];
+      ctx.globalAlpha=Math.min(1,(closed-intro)*10,(intro-opening)*10);
+      box(341,157,598,338,30,"#0d1b25");
+      box(350,166,580,320,24,"#172d39");
+      pill(558,190,164,30,"DAY  0"+(state.day+1)+"   /   05",theme.accent,"#11202a",15);
+      text(dayNames[state.day],640,264,40,"#fffbed",850,"center");
+      text(theme.name,640,308,19,theme.accent,700,"center");
+      box(476,355,328,4,2,"#4b6370");
+      box(476,355,82*state.day,4,2,role.color);
+      dayNames.forEach((name,i)=>{
+        const x=476+i*82, color=i<=state.day?role.color:"#6e8490";
+        box(x-9,348,18,18,9,color);
+        if(i===state.day)box(x-4,353,8,8,4,"#162d38");
+        text(name[0],x,386,15,color,700,"center");
+      });
+      text("“"+thoughts[role.avatar][state.day]+"”",640,441,24,"#fffbed",700,"center");
+    }
+    ctx.restore();
+    pill(535,650,210,36,"ENTER   건너뛰기","#243a47","#f2f7f8",15);
+  }
   function drawCoach(coach) {
     const x = 44 + coach * 568, y = 205, w = 550, h = 388;
-    ctx.fillStyle = "#253744"; roundRect(ctx, x, y, w, h, 20); ctx.fill();
+    function shade(top, height, colors) {
+      const gradient=ctx.createLinearGradient(0,top,0,top+height);
+      colors.forEach((color,i)=>gradient.addColorStop(i/(colors.length-1),color));
+      return gradient;
+    }
+    ctx.save();
+    ctx.shadowColor="rgba(10,24,43,.36)";
+    ctx.shadowOffsetY=5; ctx.shadowBlur=11;
+    ctx.fillStyle=shade(y,h,["#e1eef1","#b5c9d0","#93abb8"]);
+    roundRect(ctx,x,y,w,h,20); ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = "rgba(213,232,222,.26)"; ctx.lineWidth = 1.2; roundRect(ctx, x, y, w, h, 20); ctx.stroke();
-    ctx.fillStyle = "#304651"; roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
+    ctx.fillStyle = shade(y+12,84,["#7793a0","#abc3cb"]); roundRect(ctx, x + 12, y + 12, w - 24, 84, 11); ctx.fill();
     ctx.fillStyle = "#a9c6bd"; ctx.globalAlpha = .65;
     for (let j = 0; j < 7; j++) {
       const wx = x + 28 + j * 71;
-      ctx.fillStyle = j % 2 ? "#314753" : "#3b5360"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
+      ctx.fillStyle = j % 2 ? "#506f81" : "#56798b"; roundRect(ctx, wx, y + 22, 60, 60, 6); ctx.fill();
       ctx.fillStyle = "rgba(207,228,213,.12)"; ctx.fillRect(wx + 4, y + 26, 52, 2);
       ctx.fillStyle = j % 2 ? "#c6a379" : "#718c8a";
       ctx.beginPath(); ctx.arc(wx + 18, y + 64, 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(wx + 11, y + 72, 14, 9);
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#1b2933"; roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
-    ctx.fillStyle = "rgba(221,238,229,.035)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
-    ctx.fillStyle = "#2d404b"; roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
-    ctx.fillStyle = "#4b5c61"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
-    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#7f929a", 700);
+    ctx.fillStyle = shade(y+119,140,["#526e7e","#92adb7","#536e7d"]); roundRect(ctx, x + 12, y + 119, w - 24, 140, 13); ctx.fill();
+    ctx.fillStyle = "rgba(221,238,229,.16)"; ctx.fillRect(x + 22, y + 185, w - 44, 3);
+    ctx.fillStyle = shade(y+274,100,["#607d8d","#91aab6","#7e98a6"]); roundRect(ctx, x + 10, y + 274, w - 20, 100, 12); ctx.fill();
+    ctx.fillStyle = "#aec4ca"; roundRect(ctx, x + 14, y + 286, w - 28, 3, 2); ctx.fill();
+    text(coach === 0 ? "01호차" : "02호차", x + 24, y + 362, 9, "#203947", 700);
     if (coach === 0) {
-      ctx.fillStyle = "#334853"; roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
+      ctx.fillStyle = shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]); roundRect(ctx, x - 3, y + 150, 20, 93, 7); ctx.fill();
     } else {
-      ctx.fillStyle = "#334853"; roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+      ctx.fillStyle = shade(y+150,93,["#526b7d","#89a5b3","#526b7d"]); roundRect(ctx, x + w - 17, y + 150, 20, 93, 7); ctx.fill();
+    }
+    // Apply ambient light before painting seats, characters and thoughts.
+    ctx.save();
+    ctx.globalAlpha=.15;
+    ctx.fillStyle=week[state.day].ambient;
+    roundRect(ctx,x,y,w,h,20); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle=shade(y,h,["#ffffffbb","#ffffff36","#142c4555"]);
+    ctx.lineWidth=2; roundRect(ctx,x+1,y+1,w-2,h-2,19); ctx.stroke();
+    for(let i=coach*14;i<coach*14+14;i++){
+      const b=seatBox(i);
+      ctx.fillStyle=shade(b.y+b.h+3,8,["#10233145","#10233100"]);
+      roundRect(ctx,b.x-2,b.y+b.h+3,b.w+4,8,4);ctx.fill();
     }
   }
   // Portraits use a shared 56 x 78 seat coordinate system.
@@ -567,12 +804,30 @@
     ctx.fillStyle = seatColor; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.fill();
     ctx.strokeStyle = "rgba(177,198,225,.36)"; ctx.lineWidth = 1; roundRect(ctx, b.x + 4, b.y + 9, b.w - 8, b.h - 18, 9); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.08)"; roundRect(ctx, b.x + 8, b.y + 13, b.w - 16, 5, 3); ctx.fill();
+    if(focused && intro>closed){
+      const lift=ease((duration-intro)/.25);
+      ctx.save();
+      ctx.globalAlpha=1-lift;
+      portrait(p.type.k,b.x,b.y-34*lift,1,p.action);
+      ctx.restore();
+      return;
+    }
     portrait(p.type.k,b.x,b.y,1,p.action);
     thought(b,p,focused);
   }
   function drawPlayer() {
     const b = seatBox(state.focus);
-    const px = b.x + b.w / 2, py = b.row === 0 ? b.y + 123 : b.y - 34;
+    const px=b.x+b.w/2, start=b.row===0?b.y+123:b.y-34;
+    const elapsed=duration-intro;
+    const sit=intro>closed?ease((elapsed-.10)/.32):0;
+    const py=start+(b.y+30-start)*sit;
+    if(sit>0){
+      const glow=ease((elapsed-.1)/.18);
+      ctx.save();ctx.globalAlpha=glow;
+      pill(px-44,b.y-29-10*glow,88,29,`+${state.result.points}점`,"#143944","#ffdf84",17);
+      for(const side of [-1,1])text("✦",px+side*(17+9*glow),b.y+28-14*glow,21,"#ffe789",800,"center");
+      ctx.restore();
+    }
     ctx.fillStyle = "rgba(7,13,19,.4)"; ctx.beginPath(); ctx.ellipse(px, py + 15, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#f4b377"; ctx.beginPath(); ctx.arc(px, py - 5, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = role.color; roundRect(ctx, px - 8, py + 3, 16, 19, 6); ctx.fill();
@@ -580,10 +835,29 @@
     ctx.strokeStyle = "#f4c08c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.lineTo(px + 9, py + 10); ctx.stroke();
     ctx.fillStyle=role.avatar?"#3d75bf":"#945633";
     roundRect(ctx,px-7,py+7,14,12,role.avatar?5:2);ctx.fill();
-    pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
+    if(sit===0) pill(px-28,py-38,56,19,role.name,role.color,"#142630",12);
   }
   function drawGameScene() {
-    drawBg(); drawHud(); drawStation(); drawCoach(0); drawCoach(1);
+    drawBg();
+    const theme=week[state.day];
+    // Paint the scenery first. Both opaque coaches keep their original interior.
+    if (document.body.style.getPropertyValue("--outside") !== theme.near)
+      document.body.style.setProperty("--outside",theme.near);
+    const scene=backdrop(theme);
+    ctx.save();
+    const sky=ctx.createLinearGradient(0,76,0,610);
+    sky.addColorStop(0,theme.sky);
+    sky.addColorStop(.62,theme.sky);
+    sky.addColorStop(1,theme.near);
+    ctx.fillStyle=sky;
+    ctx.fillRect(0,76,W,534);
+    ctx.drawImage(scene,0,320,W,114,0,406,W,204);
+    ctx.fillStyle="#0c1b2d45";
+    ctx.fillRect(0,76,W,534);
+    ctx.restore();
+    drawCoach(0); drawCoach(1);
+    drawHud(); drawStation();
+    pill(771,23,178,32,theme.name,theme.accent,"#111a29",16);
     for (let i = 0; i < 28; i++) drawPassenger(i);
     drawPlayer();
     const p = selectedPassenger(), b = seatBox(state.focus);
@@ -665,14 +939,21 @@
     text("ESC  \u00b7  \uC5ED\uD560 \uB2E4\uC2DC \uC120\uD0DD", 640, 632, 10, "#879ca3", 500, "center");
   }
   function render() {
-    if (state.screen === "title") drawTitle();
-    else if (state.screen === "play") drawGameScene();
+    if (state.screen === "title") {
+      document.body.style.removeProperty("--outside");
+      drawTitle();
+    }
+    else if (state.screen === "play") { drawGameScene(); if(intro>0) dayCard(); }
     else if (state.screen === "clear") { drawGameScene(); drawOverlay("이번 주 "+role.verb+", 성공!", "드디어 앉아서 갈 수 있겠네요.", "한 판 더 하기", "#c1efce", `최고 점수  ${String(state.savedBest).padStart(4, "0")}`); }
     else if (state.screen === "over") { drawGameScene(); drawOverlay(role.route+" 내내 서서 갑니다…", "세 번의 눈치 싸움에서 자리를 찾지 못했어요.", "다시 도전", "#ffbd8b", `도착한 요일  ${dayNames[state.day]} · 기록 ${String(state.savedBest).padStart(4, "0")}`); }
   }
   function tick(now) {
     if (state.screen === "play") {
       const dt = Math.min(100, now - state.lastTick); state.lastTick = now;
+      if(intro>0){
+        advanceDoors(dt/1000);
+        render(); requestAnimationFrame(tick); return;
+      }
       state.timeLeft -= dt / 1000;
       for (const p of state.passengers) {
         if (p.nextAction !== undefined && state.timeLeft <= p.changeAt) {
@@ -687,6 +968,7 @@
   }
 
   function activateAt(x, y) {
+    if(state.screen==="play" && intro>0) return;
     if (state.screen === "title") {
       if (y>=415 && y<=513) {
         if(x>=70 && x<=320) chooseRole(0);
@@ -714,6 +996,12 @@
   window.addEventListener("keydown", ev => {
     const key = ev.key.toLowerCase();
     if (key==="escape") { state.screen="title"; switchMusic(null); return; }
+    if(ev.repeat && ["enter","e"," "].includes(key)) return;
+    if(state.screen==="play" && intro>0){
+      ev.preventDefault();
+      if(key==="enter") advanceDoors(duration);
+      return;
+    }
     if (state.screen==="title") {
       if (["arrowleft","a","1"].includes(key)) chooseRole(0);
       if (["arrowright","d","2"].includes(key)) chooseRole(1);

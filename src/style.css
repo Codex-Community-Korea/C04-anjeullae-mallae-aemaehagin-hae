@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html, body { min-height: 100%; margin: 0; }
 body {
-  background: radial-gradient(ellipse at 50% -30%, #263b4a 0%, #111c2b 52%, #0a111b 100%);
+  background: radial-gradient(ellipse at 50% -30%, var(--outside, #263b4a) 0%, #111c2b 52%, #0a111b 100%);
   color: var(--ink);
   display: flex;
   justify-content: center;
