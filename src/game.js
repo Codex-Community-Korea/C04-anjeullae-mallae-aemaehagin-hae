@@ -4,41 +4,32 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
-  const musicTracks = { game: "HkbEoZ-5FqE", failure: "uAv9bZ2qGPc" };
-  let musicPlayer = null, requestedTrack = null, loadedTrack = null;
-  function switchMusic(track) {
-    requestedTrack = track;
-    if (!musicPlayer || !track) {
-      if (!track && musicPlayer) musicPlayer.stopVideo();
+  const bgm = new Audio("assets/commute-bgm.mp3");
+  const successSound = new Audio("assets/commute-success.mp3");
+  const failureSound = new Audio("assets/commute-fail.mp3");
+  bgm.loop = true;
+  bgm.volume = 0.52;
+  successSound.volume = 0.82;
+  failureSound.volume = 0.82;
+  for (const audio of [bgm, successSound, failureSound]) audio.preload = "auto";
+  function playAudio(audio) {
+    audio.currentTime = 0;
+    const playback = audio.play();
+    if (playback && playback.catch) playback.catch(() => showToast("오디오 재생이 차단됐어요. 게임 화면을 클릭한 뒤 다시 시작해 주세요."));
+  }
+  function switchMusic(mode) {
+    if (mode === "ride") {
+      failureSound.pause();
+      successSound.pause();
+      if (bgm.paused) playAudio(bgm);
       return;
     }
-    if (loadedTrack === track && musicPlayer.getPlayerState() === YT.PlayerState.PLAYING) return;
-    loadedTrack = track;
-    musicPlayer.loadVideoById({ videoId: track });
+    bgm.pause();
+    successSound.pause();
+    if (mode === "failure") playAudio(failureSound);
+    else failureSound.pause();
   }
-  window.onYouTubeIframeAPIReady = () => {
-    musicPlayer = new YT.Player("youtube-audio", {
-      width: "200", height: "200",
-      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0 },
-      events: { onReady: () => {
-        if (requestedTrack) switchMusic(requestedTrack);
-      },
-      onError: event => {
-        loadedTrack = null;
-        const detail = event.data === 153
-          ? "YouTube 재생 오류 153 · index.html을 run-game.bat으로 열어 주세요"
-          : `YouTube 재생 오류 ${event.data} · 영상 임베드 설정을 확인해 주세요`;
-        showToast(detail);
-      },
-      onAutoplayBlocked: () => {
-        showToast("브라우저가 음악 재생을 막았어요 · 게임 시작을 다시 눌러 주세요");
-      } }
-    });
-  };
-  const youtubeApi = document.createElement("script");
-  youtubeApi.src = "https://www.youtube.com/iframe_api";
-  youtubeApi.async = true;
-  document.head.appendChild(youtubeApi);
+  function playSuccessSound() { playAudio(successSound); }
   const W = canvas.width, H = canvas.height;
   // Each draw carries the complete sign so labels and seat checks stay in sync.
   function station(name, code, before, after, transfers = []) {
@@ -339,7 +330,7 @@
     state.lastTick = performance.now();
   }
   function startGame() {
-    switchMusic(musicTracks.game);
+    switchMusic("ride");
     shuffleWeek(); intro=0;
     remainingStations = stationPool.slice();
     state.screen = "play"; state.day = 0; state.score = 0; state.misses = 0; state.stop = 0; state.help = false;
@@ -360,11 +351,13 @@
         showToast(`+${points}점 · 금요일 착석 성공!`);
         state.screen = "clear";
         switchMusic(null);
+        playSuccessSound();
         if (state.score > state.savedBest) {
           state.savedBest = state.score;
           localStorage.setItem("sitBest", String(state.score));
         }
       } else {
+        playSuccessSound();
         intro=duration;
       }
       return;
@@ -372,7 +365,7 @@
     state.misses++; state.stop++;
     if (state.misses >= 3) {
       state.screen = "over";
-      switchMusic(musicTracks.failure);
+      switchMusic("failure");
       return;
     }
     showToast(`앗, 계속 타시네요 · 기회 ${3 - state.misses}번 남음`);
